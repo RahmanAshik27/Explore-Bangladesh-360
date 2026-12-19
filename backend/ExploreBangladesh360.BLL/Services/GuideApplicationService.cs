@@ -211,7 +211,7 @@ public class GuideApplicationService : IGuideApplicationService
             Bio = string.Empty,
             DailyRate = 0m,
             MaxGroupSize = 1,
-            IsActive = false,
+            IsActive = true,
             IsPublished = false,
             CreatedAt = DateTime.UtcNow
         };

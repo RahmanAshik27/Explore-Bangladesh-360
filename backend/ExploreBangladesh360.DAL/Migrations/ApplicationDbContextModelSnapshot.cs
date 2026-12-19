@@ -365,6 +365,261 @@ namespace ExploreBangladesh360.DAL.Migrations
                     b.ToTable("Divisions");
                 });
 
+            modelBuilder.Entity("ExploreBangladesh360.DAL.Model.GuideApplication", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ExperienceYears")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Motivation")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("ReviewNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReviewedByUserId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("GuideApplications", t =>
+                        {
+                            t.HasCheckConstraint("CK_GuideApplication_ExperienceYears", "[ExperienceYears] >= 0");
+
+                            t.HasCheckConstraint("CK_GuideApplication_Status", "[Status] BETWEEN 1 AND 4");
+                        });
+                });
+
+            modelBuilder.Entity("ExploreBangladesh360.DAL.Model.GuideAvailability", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("EndDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("GuideProfileId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsAvailable")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GuideProfileId", "StartDate", "EndDate");
+
+                    b.ToTable("GuideAvailabilities", t =>
+                        {
+                            t.HasCheckConstraint("CK_GuideAvailability_Dates", "[EndDate] >= [StartDate]");
+                        });
+                });
+
+            modelBuilder.Entity("ExploreBangladesh360.DAL.Model.GuideBooking", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("EndDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("GroupSize")
+                        .HasColumnType("int");
+
+                    b.Property<int>("GuideProfileId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SpecialRequests")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("TotalPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("TouristUserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TouristUserId", "Status");
+
+                    b.HasIndex("GuideProfileId", "Status", "StartDate", "EndDate");
+
+                    b.ToTable("GuideBookings", t =>
+                        {
+                            t.HasCheckConstraint("CK_GuideBooking_Dates", "[EndDate] >= [StartDate]");
+
+                            t.HasCheckConstraint("CK_GuideBooking_GroupSize", "[GroupSize] > 0");
+
+                            t.HasCheckConstraint("CK_GuideBooking_Status", "[Status] BETWEEN 1 AND 5");
+
+                            t.HasCheckConstraint("CK_GuideBooking_TotalPrice", "[TotalPrice] >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("ExploreBangladesh360.DAL.Model.GuideLanguage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("GuideProfileId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LanguageName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GuideProfileId", "LanguageName")
+                        .IsUnique();
+
+                    b.ToTable("GuideLanguages");
+                });
+
+            modelBuilder.Entity("ExploreBangladesh360.DAL.Model.GuideProfile", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Bio")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("DailyRate")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("ExperienceYears")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("MaxGroupSize")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.HasIndex("IsPublished", "IsActive");
+
+                    b.ToTable("GuideProfiles", t =>
+                        {
+                            t.HasCheckConstraint("CK_GuideProfile_DailyRate", "[DailyRate] >= 0");
+
+                            t.HasCheckConstraint("CK_GuideProfile_ExperienceYears", "[ExperienceYears] >= 0");
+
+                            t.HasCheckConstraint("CK_GuideProfile_MaxGroupSize", "[MaxGroupSize] > 0");
+                        });
+                });
+
+            modelBuilder.Entity("ExploreBangladesh360.DAL.Model.GuideServiceArea", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DistrictId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("GuideProfileId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DistrictId");
+
+                    b.HasIndex("GuideProfileId", "DistrictId")
+                        .IsUnique();
+
+                    b.ToTable("GuideServiceAreas");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
                 {
                     b.Property<string>("Id")
@@ -537,6 +792,88 @@ namespace ExploreBangladesh360.DAL.Migrations
                         .IsRequired();
 
                     b.Navigation("Division");
+                });
+
+            modelBuilder.Entity("ExploreBangladesh360.DAL.Model.GuideApplication", b =>
+                {
+                    b.HasOne("ExploreBangladesh360.DAL.Model.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("ExploreBangladesh360.DAL.Model.GuideAvailability", b =>
+                {
+                    b.HasOne("ExploreBangladesh360.DAL.Model.GuideProfile", "GuideProfile")
+                        .WithMany()
+                        .HasForeignKey("GuideProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("GuideProfile");
+                });
+
+            modelBuilder.Entity("ExploreBangladesh360.DAL.Model.GuideBooking", b =>
+                {
+                    b.HasOne("ExploreBangladesh360.DAL.Model.GuideProfile", "GuideProfile")
+                        .WithMany()
+                        .HasForeignKey("GuideProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ExploreBangladesh360.DAL.Model.ApplicationUser", "TouristUser")
+                        .WithMany()
+                        .HasForeignKey("TouristUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("GuideProfile");
+
+                    b.Navigation("TouristUser");
+                });
+
+            modelBuilder.Entity("ExploreBangladesh360.DAL.Model.GuideLanguage", b =>
+                {
+                    b.HasOne("ExploreBangladesh360.DAL.Model.GuideProfile", "GuideProfile")
+                        .WithMany()
+                        .HasForeignKey("GuideProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("GuideProfile");
+                });
+
+            modelBuilder.Entity("ExploreBangladesh360.DAL.Model.GuideProfile", b =>
+                {
+                    b.HasOne("ExploreBangladesh360.DAL.Model.ApplicationUser", "User")
+                        .WithOne()
+                        .HasForeignKey("ExploreBangladesh360.DAL.Model.GuideProfile", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("ExploreBangladesh360.DAL.Model.GuideServiceArea", b =>
+                {
+                    b.HasOne("ExploreBangladesh360.DAL.Model.District", "District")
+                        .WithMany()
+                        .HasForeignKey("DistrictId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ExploreBangladesh360.DAL.Model.GuideProfile", "GuideProfile")
+                        .WithMany()
+                        .HasForeignKey("GuideProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("District");
+
+                    b.Navigation("GuideProfile");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

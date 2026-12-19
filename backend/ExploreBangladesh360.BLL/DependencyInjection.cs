@@ -1,4 +1,5 @@
-﻿using ExploreBangladesh360.BLL.Interfaces;
+﻿
+using ExploreBangladesh360.BLL.Interfaces;
 using ExploreBangladesh360.BLL.Mapper;
 using ExploreBangladesh360.BLL.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,20 +11,36 @@ public static class DependencyInjection
     public static IServiceCollection AddBLL(
         this IServiceCollection services)
     {
+        // Authentication
         services.AddScoped<IAuthService, AuthService>();
 
+        // Destination Management - Ashik
         services.AddScoped<IDivisionService, DivisionService>();
-
         services.AddScoped<IDistrictService, DistrictService>();
-
-        services.AddScoped<IDestinationCategoryService,
+        services.AddScoped<
+            IDestinationCategoryService,
             DestinationCategoryService>();
-
         services.AddScoped<IDestinationService, DestinationService>();
+        services.AddScoped<IDestinationMediaService, DestinationMediaService>();
 
-        services.AddScoped<IDestinationMediaService,
-            DestinationMediaService>();
+        // Guide Marketplace - Adib
+        services.AddScoped<
+            IGuideApplicationService,
+            GuideApplicationService>();
 
+        services.AddScoped<
+            IGuideProfileService,
+            GuideProfileService>();
+
+        services.AddScoped<
+            IGuideBookingService,
+            GuideBookingService>();
+
+        services.AddScoped<
+            IGuideAvailabilityService,
+            GuideAvailabilityService>();
+
+        // AutoMapper - covers both modules
         services.AddAutoMapper(
             cfg => { },
             typeof(MappingProfile).Assembly);

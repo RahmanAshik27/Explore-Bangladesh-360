@@ -7,6 +7,8 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.IdentityModel.Tokens;
 
+var seedAdmin = args.Contains("--seed-admin=true");
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
@@ -18,7 +20,6 @@ var connectionString = builder.Configuration
     ?? throw new InvalidOperationException(
         "Database connection string not found.");
 
-// Register DAL and BLL
 builder.Services.AddDAL(connectionString);
 builder.Services.AddBLL();
 
@@ -78,13 +79,42 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
-// Create default user roles
+if (seedAdmin && !app.Environment.IsDevelopment())
+{
+    throw new InvalidOperationException(
+        "Admin seeding is only allowed in Development.");
+}
+
 using (var scope = app.Services.CreateScope())
 {
     var roleManager = scope.ServiceProvider
         .GetRequiredService<RoleManager<IdentityRole>>();
 
     await RoleSeeder.SeedAsync(roleManager);
+
+    if (seedAdmin)
+    {
+        var userManager = scope.ServiceProvider
+            .GetRequiredService<UserManager<ApplicationUser>>();
+
+        var adminEmail = builder.Configuration["AdminSeed:Email"]
+            ?? throw new InvalidOperationException(
+                "Admin email not found.");
+
+        var adminPassword = builder.Configuration["AdminSeed:Password"]
+            ?? throw new InvalidOperationException(
+                "Admin password not found.");
+
+        await AdminSeeder.SeedAsync(
+            userManager,
+            adminEmail,
+            adminPassword);
+    }
+}
+
+if (seedAdmin)
+{
+    return;
 }
 
 app.UseHttpsRedirection();

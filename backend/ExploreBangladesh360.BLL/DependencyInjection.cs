@@ -12,6 +12,18 @@ public static class DependencyInjection
     {
         services.AddScoped<IAuthService, AuthService>();
 
+        services.AddScoped<IDivisionService, DivisionService>();
+
+        services.AddScoped<IDistrictService, DistrictService>();
+
+        services.AddScoped<IDestinationCategoryService,
+            DestinationCategoryService>();
+
+        services.AddScoped<IDestinationService, DestinationService>();
+
+        services.AddScoped<IDestinationMediaService,
+            DestinationMediaService>();
+
         services.AddAutoMapper(
             cfg => { },
             typeof(MappingProfile).Assembly);

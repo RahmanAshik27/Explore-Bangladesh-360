@@ -1,8 +1,8 @@
 {
   "info": {
-    "_postman_id": "ae01cf14-28c6-4c4e-8834-5e50be2f3800",
     "name": "Explore Bangladesh 360",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Explore Bangladesh 360 - Backend API collection (Authentication + Ashik's Destination Discovery module).\nSETUP: Run the API on http://localhost:5004 (or change baseUrl). Set touristEmail, touristPassword, adminEmail and adminPassword locally; never share or export populated credentials or JWTs. Login Tourist and Login Admin save separate bearer tokens. Only authorized testers should use Admin credentials. All ID variables start blank.\nORDER: On a fresh test database, run folders 01-04 in numbered order. In folder 05 run 01-19, then folder 06 requests 01-08 while Ahsan Manzil remains a draft, then 05 requests 20-21, then 06 requests 09-10. Do not blindly run the whole collection. QA create/update/delete requests change database data.\nEXISTING SHARED DATABASE: If Dhaka division/district, Historical Place, Ahsan Manzil or its cover already exists, do not recreate or unpublish them. Retrieve real IDs from the respective GET requests and set dhakaDivisionId, dhakaDistrictId, historicalCategoryId, ahsanManzilId and ahsanCoverMediaId locally. For existing sample records, creation may return 409 (already exists); skip fresh-only draft/creation tests on published records. Use disposable records for destructive tests; coordinate shared database changes with the team.\nTESTS: Numbered requests include expected HTTP status checks for a fresh test sequence. Create requests capture IDs only on successful creation. Login requests capture tokens only after successful login. For authentication input, keep the variable values local (not shared). The example.com video/panorama URLs are metadata-only QA fixtures, not real media files.\n"
   },
   "item": [
     {
@@ -12,10 +12,16 @@
           "name": "01 - Register Tourist",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"fullName\": \"Test Tourist\",\r\n    \"email\": \"tourist01@example.com\",\r\n    \"phoneNumber\": \"01700000000\",\r\n    \"password\": \"Test@12345\",\r\n    \"confirmPassword\": \"Test@12345\"\r\n}",
+              "raw": "{\n  \"fullName\": \"QA Tourist\",\n  \"email\": {{qaEmailJson}},\n  \"phoneNumber\": \"01700000000\",\n  \"password\": {{qaPasswordJson}},\n  \"confirmPassword\": {{qaPasswordJson}}\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -32,32 +38,54 @@
                 "auth",
                 "register"
               ]
-            }
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200 or 201."
           },
-          "response": []
-        },
-        {
-          "name": "02 - Login Tourist",
+          "response": [],
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const email = pm.variables.get(\"touristEmail\");",
+                  "const password = pm.variables.get(\"touristPassword\");",
+                  "if (!email || !password) { throw new Error(\"Set the required local email/password variables before sending.\"); }",
+                  "pm.variables.set(\"qaEmailJson\", JSON.stringify(String(email)));",
+                  "pm.variables.set(\"qaPasswordJson\", JSON.stringify(String(password)));"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.response.code === 200) {",
-                  "    const response = pm.response.json();",
-                  "    pm.collectionVariables.set(\"token\", response.token);",
-                  "}"
+                  "pm.test(\"Expected HTTP 200 or 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});"
                 ]
               }
             }
-          ],
+          ]
+        },
+        {
+          "name": "02 - Login Tourist",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"email\": \"tourist01@example.com\",\r\n    \"password\": \"Test@12345\"\r\n}",
+              "raw": "{\n  \"email\": {{qaEmailJson}},\n  \"password\": {{qaPasswordJson}}\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -74,18 +102,64 @@
                 "auth",
                 "login"
               ]
-            }
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200. Set your own local credentials first. Successful login stores the JWT in the matching collection variable."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const email = pm.variables.get(\"touristEmail\");",
+                  "const password = pm.variables.get(\"touristPassword\");",
+                  "if (!email || !password) { throw new Error(\"Set the required local email/password variables before sending.\"); }",
+                  "pm.variables.set(\"qaEmailJson\", JSON.stringify(String(email)));",
+                  "pm.variables.set(\"qaPasswordJson\", JSON.stringify(String(password)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    const value = pm.response.json().token;",
+                  "    pm.test(\"Response contains token\", function () {",
+                  "        pm.expect(value).to.satisfy(v => typeof v === 'string' && v.length > 0);",
+                  "    });",
+                  "    if (value !== undefined && value !== null && value !== \"\") pm.collectionVariables.set(\"token\", String(value));",
+                  "}",
+                  "else {",
+                  "    pm.collectionVariables.unset(\"token\");",
+                  "}"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "03 - Duplicate Email Test",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"fullName\": \"Test Tourist\",\r\n    \"email\": \"tourist01@example.com\",\r\n    \"phoneNumber\": \"01700000000\",\r\n    \"password\": \"Test@12345\",\r\n    \"confirmPassword\": \"Test@12345\"\r\n}",
+              "raw": "{\n  \"fullName\": \"QA Tourist\",\n  \"email\": {{qaEmailJson}},\n  \"phoneNumber\": \"01700000000\",\n  \"password\": {{qaPasswordJson}},\n  \"confirmPassword\": {{qaPasswordJson}}\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -102,18 +176,54 @@
                 "auth",
                 "register"
               ]
-            }
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 400 or 409."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const email = pm.variables.get(\"touristEmail\");",
+                  "const password = pm.variables.get(\"touristPassword\");",
+                  "if (!email || !password) { throw new Error(\"Set the required local email/password variables before sending.\"); }",
+                  "pm.variables.set(\"qaEmailJson\", JSON.stringify(String(email)));",
+                  "pm.variables.set(\"qaPasswordJson\", JSON.stringify(String(password)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400 or 409\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400, 409]);",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "04 - Wrong Password Test",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"email\": \"tourist01@example.com\",\r\n    \"password\": \"Wrong@12345\"\r\n}",
+              "raw": "{\n  \"email\": {{qaEmailJson}},\n  \"password\": {{qaPasswordJson}}\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -130,9 +240,39 @@
                 "auth",
                 "login"
               ]
-            }
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 400 or 401."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const email = pm.variables.get(\"touristEmail\");",
+                  "const password = pm.variables.get(\"wrongPassword\");",
+                  "if (!email || !password) { throw new Error(\"Set the required local email/password variables before sending.\"); }",
+                  "pm.variables.set(\"qaEmailJson\", JSON.stringify(String(email)));",
+                  "pm.variables.set(\"qaPasswordJson\", JSON.stringify(String(password)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400 or 401\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400, 401]);",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "05 - Get My Profile",
@@ -159,9 +299,23 @@
                 "auth",
                 "me"
               ]
-            }
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "06 - Profile Without Token",
@@ -181,9 +335,23 @@
                 "auth",
                 "me"
               ]
-            }
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 401."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 401\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([401]);",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "07 - Admin Access Forbidden",
@@ -210,9 +378,3295 @@
                 "auth",
                 "admin-test"
               ]
-            }
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 403."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 403\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([403]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 - Login Admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": {{qaEmailJson}},\n  \"password\": {{qaPasswordJson}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200. Set your own local credentials first. Successful login stores the JWT in the matching collection variable."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const email = pm.variables.get(\"adminEmail\");",
+                  "const password = pm.variables.get(\"adminPassword\");",
+                  "if (!email || !password) { throw new Error(\"Set the required local email/password variables before sending.\"); }",
+                  "pm.variables.set(\"qaEmailJson\", JSON.stringify(String(email)));",
+                  "pm.variables.set(\"qaPasswordJson\", JSON.stringify(String(password)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    const value = pm.response.json().token;",
+                  "    pm.test(\"Response contains token\", function () {",
+                  "        pm.expect(value).to.satisfy(v => typeof v === 'string' && v.length > 0);",
+                  "    });",
+                  "    if (value !== undefined && value !== null && value !== \"\") pm.collectionVariables.set(\"adminToken\", String(value));",
+                  "}",
+                  "else {",
+                  "    pm.collectionVariables.unset(\"adminToken\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 - Admin Access Allowed",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/admin-test",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "admin-test"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Division Management",
+      "item": [
+        {
+          "name": "01 - Create Division",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"QA Division Ashik\",\r\n  \"nameBn\": \"টেস্ট বিভাগ\",\r\n  \"description\": \"Temporary division for CRUD testing.\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/divisions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "divisions"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 201."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const value = pm.response.json().id;",
+                  "    pm.test(\"Response contains id\", function () {",
+                  "        pm.expect(value).to.satisfy(v => Number.isInteger(v) && v > 0);",
+                  "    });",
+                  "    if (value !== undefined && value !== null && value !== \"\") pm.collectionVariables.set(\"divisionId\", String(value));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 - Get All Divisions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/divisions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "divisions"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 - Get Division By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/divisions/{{divisionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "divisions",
+                "{{divisionId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 - Update Division",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"QA Division Ashik Updated\",\r\n  \"nameBn\": \"টেস্ট বিভাগ\",\r\n  \"description\": \"Division updated successfully.\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/divisions/{{divisionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "divisions",
+                "{{divisionId}}"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200 or 204. Use only the temporary QA record ID captured in the corresponding Create request; never use a real record ID."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 - Delete Division",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/divisions/{{divisionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "divisions",
+                "{{divisionId}}"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200 or 204. Use only the temporary QA record ID captured in the corresponding Create request; never use a real record ID."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 - Create Dhaka Division",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"Dhaka\",\r\n  \"nameBn\": \"ঢাকা\",\r\n  \"description\": \"Dhaka Division, Bangladesh.\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/divisions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "divisions"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 201. Fresh database only. If this sample already exists, obtain its ID with a GET request instead of recreating or changing the shared published record."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const value = pm.response.json().id;",
+                  "    pm.test(\"Response contains id\", function () {",
+                  "        pm.expect(value).to.satisfy(v => Number.isInteger(v) && v > 0);",
+                  "    });",
+                  "    if (value !== undefined && value !== null && value !== \"\") pm.collectionVariables.set(\"dhakaDivisionId\", String(value));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 - Duplicate Division",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"Dhaka\",\r\n  \"nameBn\": \"ঢাকা\",\r\n  \"description\": \"Dhaka Division, Bangladesh.\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/divisions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "divisions"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 409."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 409\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([409]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 - Create Without Token",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"Dhaka\",\r\n  \"nameBn\": \"ঢাকা\",\r\n  \"description\": \"Dhaka Division, Bangladesh.\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/divisions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "divisions"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 401."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 401\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([401]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 - Tourist Create Forbidden",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"Dhaka\",\r\n  \"nameBn\": \"ঢাকা\",\r\n  \"description\": \"Dhaka Division, Bangladesh.\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/divisions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "divisions"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 403."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 403\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([403]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 - Invalid Division",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/divisions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "divisions"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 400."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - District Management",
+      "item": [
+        {
+          "name": "01 - Create District",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"divisionId\": {{dhakaDivisionId}},\r\n    \"name\": \"QA District Ashik\",\r\n    \"nameBn\": \"টেস্ট জেলা\",\r\n    \"description\": \"Temporary district for testing.\",\r\n    \"coverImageUrl\": null\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/districts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "districts"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 201."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const value = pm.response.json().id;",
+                  "    pm.test(\"Response contains id\", function () {",
+                  "        pm.expect(value).to.satisfy(v => Number.isInteger(v) && v > 0);",
+                  "    });",
+                  "    if (value !== undefined && value !== null && value !== \"\") pm.collectionVariables.set(\"districtId\", String(value));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 - Get All Districts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/districts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "districts"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 - Get District By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/districts/{{districtId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "districts",
+                "{{districtId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 - Get Districts By Division",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/districts?divisionId={{dhakaDivisionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "districts"
+              ],
+              "query": [
+                {
+                  "key": "divisionId",
+                  "value": "{{dhakaDivisionId}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 - Update District",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"divisionId\": {{dhakaDivisionId}},\r\n  \"name\": \"QA District Ashik Updated\",\r\n  \"nameBn\": \"টেস্ট জেলা\",\r\n  \"description\": \"District updated successfully.\",\r\n  \"coverImageUrl\": null\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/districts/{{districtId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "districts",
+                "{{districtId}}"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200 or 204. Use only the temporary QA record ID captured in the corresponding Create request; never use a real record ID."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 - Delete District",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/districts/{{districtId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "districts",
+                "{{districtId}}"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200 or 204. Use only the temporary QA record ID captured in the corresponding Create request; never use a real record ID."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 - Create Dhaka District",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"divisionId\": {{dhakaDivisionId}},\r\n    \"name\": \"Dhaka\",\r\n    \"nameBn\": \"ঢাকা\",\r\n    \"description\": \"Dhaka District, Bangladesh.\",\r\n    \"coverImageUrl\": null\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/districts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "districts"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 201. Fresh database only. If this sample already exists, obtain its ID with a GET request instead of recreating or changing the shared published record."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const value = pm.response.json().id;",
+                  "    pm.test(\"Response contains id\", function () {",
+                  "        pm.expect(value).to.satisfy(v => Number.isInteger(v) && v > 0);",
+                  "    });",
+                  "    if (value !== undefined && value !== null && value !== \"\") pm.collectionVariables.set(\"dhakaDistrictId\", String(value));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 - Duplicate District",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"divisionId\": {{dhakaDivisionId}},\r\n    \"name\": \"Dhaka\",\r\n    \"nameBn\": \"ঢাকা\",\r\n    \"description\": \"Dhaka District, Bangladesh.\",\r\n    \"coverImageUrl\": null\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/districts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "districts"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 409."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 409\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([409]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 - Invalid Division ID",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"divisionId\": {{divisionId}},\r\n    \"name\": \"QA Invalid District\",\r\n    \"nameBn\": null,\r\n    \"description\": \"Invalid division test.\",\r\n    \"coverImageUrl\": null\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/districts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "districts"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 400 or 404. The referenced QA parent ID must have been deleted in the preceding folder."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400 or 404\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400, 404]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 - Tourist Create Forbidden",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"divisionId\": {{dhakaDivisionId}},\r\n    \"name\": \"Dhaka\",\r\n    \"nameBn\": \"ঢাকা\",\r\n    \"description\": \"Dhaka District, Bangladesh.\",\r\n    \"coverImageUrl\": null\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/districts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "districts"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 403."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 403\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([403]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 - Destination Category Management",
+      "item": [
+        {
+          "name": "01 - Create Category",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"QA Category Ashik\",\r\n  \"nameBn\": \"টেস্ট ক্যাটাগরি\",\r\n  \"description\": \"Temporary test category.\",\r\n  \"imageUrl\": null,\r\n  \"isActive\": true\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/destination-categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destination-categories"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 201."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const value = pm.response.json().id;",
+                  "    pm.test(\"Response contains id\", function () {",
+                  "        pm.expect(value).to.satisfy(v => Number.isInteger(v) && v > 0);",
+                  "    });",
+                  "    if (value !== undefined && value !== null && value !== \"\") pm.collectionVariables.set(\"categoryId\", String(value));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 - Get Active Categories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/destination-categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destination-categories"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 - Get Category By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/destination-categories/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destination-categories",
+                "{{categoryId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 - Get All Categories Admin",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/destination-categories/admin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destination-categories",
+                "admin"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 - Update Category To Inactive",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"QA Category Ashik Updated\",\r\n  \"nameBn\": \"টেস্ট ক্যাটাগরি\",\r\n  \"description\": \"Inactive category test.\",\r\n  \"imageUrl\": null,\r\n  \"isActive\": false\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/destination-categories/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destination-categories",
+                "{{categoryId}}"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200 or 204. Use only the temporary QA record ID captured in the corresponding Create request; never use a real record ID."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 - Inactive Category Public Access",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/destination-categories/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destination-categories",
+                "{{categoryId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 404."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 404\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([404]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 - Get Inactive Category Admin",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/destination-categories/admin/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destination-categories",
+                "admin",
+                "{{categoryId}}"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 - Delete Category",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/destination-categories/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destination-categories",
+                "{{categoryId}}"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200 or 204. Use only the temporary QA record ID captured in the corresponding Create request; never use a real record ID."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 - Create Historical Category",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"Historical Place\",\r\n    \"nameBn\": \"ঐতিহাসিক স্থান\",\r\n    \"description\": \"Historical and architectural attractions.\",\r\n    \"imageUrl\": null,\r\n    \"isActive\": true\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/destination-categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destination-categories"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 201. Fresh database only. If this sample already exists, obtain its ID with a GET request instead of recreating or changing the shared published record."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const value = pm.response.json().id;",
+                  "    pm.test(\"Response contains id\", function () {",
+                  "        pm.expect(value).to.satisfy(v => Number.isInteger(v) && v > 0);",
+                  "    });",
+                  "    if (value !== undefined && value !== null && value !== \"\") pm.collectionVariables.set(\"historicalCategoryId\", String(value));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 - Duplicate Category",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"Historical Place\",\r\n    \"nameBn\": \"ঐতিহাসিক স্থান\",\r\n    \"description\": \"Historical and architectural attractions.\",\r\n    \"imageUrl\": null,\r\n    \"isActive\": true\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/destination-categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destination-categories"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 409."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 409\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([409]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 - Tourist Admin Category Forbidden",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/destination-categories/admin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destination-categories",
+                "admin"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 403."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 403\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([403]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 - Invalid Category",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/destination-categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destination-categories"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 400."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 - Destination Management",
+      "item": [
+        {
+          "name": "01 - Create Destination",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"districtId\": {{dhakaDistrictId}},\r\n    \"categoryId\": {{historicalCategoryId}},\r\n    \"name\": \"QA Destination Ashik\",\r\n    \"nameBn\": \"টেস্ট পর্যটন স্থান\",\r\n    \"shortDescription\": \"Temporary destination for API testing.\",\r\n    \"description\": \"This destination is used to test CRUD operations.\",\r\n    \"history\": null,\r\n    \"address\": \"Dhaka, Bangladesh\",\r\n    \"latitude\": null,\r\n    \"longitude\": null,\r\n    \"bestVisitingSeason\": null,\r\n    \"openingHours\": null,\r\n    \"estimatedEntryFee\": 100,\r\n    \"recommendedVisitMinutes\": 60,\r\n    \"travelTips\": null,\r\n    \"safetyNotes\": null,\r\n    \"accessibilityNotes\": null,\r\n    \"isFeatured\": true,\r\n    \"isHiddenGem\": false,\r\n    \"sourceUrl\": null,\r\n    \"lastVerifiedAt\": null\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/destinations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destinations"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 201."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const value = pm.response.json().id;",
+                  "    pm.test(\"Response contains id\", function () {",
+                  "        pm.expect(value).to.satisfy(v => Number.isInteger(v) && v > 0);",
+                  "    });",
+                  "    if (value !== undefined && value !== null && value !== \"\") pm.collectionVariables.set(\"destinationId\", String(value));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 - Get Destination Admin",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/destinations/admin/{{destinationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destinations",
+                "admin",
+                "{{destinationId}}"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 - Unpublished Destination Public Access",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/destinations/{{destinationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destinations",
+                "{{destinationId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 404."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 404\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([404]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 - Get All Destinations Admin",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/destinations/admin?page=1&pageSize=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destinations",
+                "admin"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 - Publish Destination",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/destinations/{{destinationId}}/publish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destinations",
+                "{{destinationId}}",
+                "publish"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200 or 204."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 - Get Published Destination",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/destinations/{{destinationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destinations",
+                "{{destinationId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 - Get All Published Destinations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/destinations?page=1&pageSize=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destinations"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 - Search Destinations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/destinations?search=QA",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destinations"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "QA"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 - Filter By Location And Category",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/destinations?divisionId={{dhakaDivisionId}}&districtId={{dhakaDistrictId}}&categoryId={{historicalCategoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destinations"
+              ],
+              "query": [
+                {
+                  "key": "divisionId",
+                  "value": "{{dhakaDivisionId}}"
+                },
+                {
+                  "key": "districtId",
+                  "value": "{{dhakaDistrictId}}"
+                },
+                {
+                  "key": "categoryId",
+                  "value": "{{historicalCategoryId}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 - Get Featured Destinations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/destinations?isFeatured=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destinations"
+              ],
+              "query": [
+                {
+                  "key": "isFeatured",
+                  "value": "true"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 - Get Hidden Gems",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/destinations?isHiddenGem=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destinations"
+              ],
+              "query": [
+                {
+                  "key": "isHiddenGem",
+                  "value": "true"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 - Update Destination",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"districtId\": {{dhakaDistrictId}},\r\n    \"categoryId\": {{historicalCategoryId}},\r\n    \"name\": \"QA Destination Ashik Updated\",\r\n    \"nameBn\": \"টেস্ট পর্যটন স্থান\",\r\n    \"shortDescription\": \"Updated destination.\",\r\n    \"description\": \"Destination update testing completed.\",\r\n    \"address\": \"Dhaka, Bangladesh\",\r\n    \"estimatedEntryFee\": 150,\r\n    \"recommendedVisitMinutes\": 90,\r\n    \"isFeatured\": true,\r\n    \"isHiddenGem\": true\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/destinations/{{destinationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destinations",
+                "{{destinationId}}"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200 or 204. Use only the temporary QA record ID captured in the corresponding Create request; never use a real record ID."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13 - Duplicate Destination",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"districtId\": {{dhakaDistrictId}},\r\n    \"categoryId\": {{historicalCategoryId}},\r\n    \"name\": \"QA Destination Ashik Updated\",\r\n    \"nameBn\": \"টেস্ট পর্যটন স্থান\",\r\n    \"shortDescription\": \"Updated destination.\",\r\n    \"description\": \"Destination update testing completed.\",\r\n    \"address\": \"Dhaka, Bangladesh\",\r\n    \"estimatedEntryFee\": 150,\r\n    \"recommendedVisitMinutes\": 90,\r\n    \"isFeatured\": true,\r\n    \"isHiddenGem\": true\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/destinations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destinations"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 409."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 409\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([409]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14 - Invalid Pagination",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/destinations?page=0&pageSize=101",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destinations"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "101"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 400."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15 - Unpublish Destination",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/destinations/{{destinationId}}/unpublish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destinations",
+                "{{destinationId}}",
+                "unpublish"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200 or 204. Use only the temporary QA record ID captured in the corresponding Create request; never use a real record ID."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16 - Delete Destination",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/destinations/{{destinationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destinations",
+                "{{destinationId}}"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200 or 204. Use only the temporary QA record ID captured in the corresponding Create request; never use a real record ID."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17 - Invalid District",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"districtId\": {{districtId}},\r\n    \"categoryId\": {{historicalCategoryId}},\r\n    \"name\": \"QA Invalid Destination\",\r\n    \"shortDescription\": \"Foreign key testing.\",\r\n    \"description\": \"Temporary validation test.\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/destinations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destinations"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 400 or 404. The referenced QA parent ID must have been deleted in the preceding folder."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400 or 404\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400, 404]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "18 - Tourist Create Forbidden",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"districtId\": {{dhakaDistrictId}},\r\n    \"categoryId\": {{historicalCategoryId}},\r\n    \"name\": \"Ahsan Manzil\",\r\n    \"nameBn\": \"আহসান মঞ্জিল\",\r\n    \"shortDescription\": \"A historic palace and museum in Old Dhaka.\",\r\n    \"description\": \"Ahsan Manzil was the palace of the Nawabs of Dhaka. Located near the Buriganga River, it preserves the architectural heritage and history of the Nawab family.\",\r\n    \"history\": \"The palace was built during the nineteenth century and the museum opened in 1992.\",\r\n    \"address\": \"Kumartoli, Old Dhaka, Bangladesh\",\r\n    \"latitude\": null,\r\n    \"longitude\": null,\r\n    \"bestVisitingSeason\": null,\r\n    \"openingHours\": null,\r\n    \"estimatedEntryFee\": null,\r\n    \"recommendedVisitMinutes\": null,\r\n    \"travelTips\": \"Check the official museum website for current opening hours and admission information.\",\r\n    \"safetyNotes\": null,\r\n    \"accessibilityNotes\": null,\r\n    \"isFeatured\": true,\r\n    \"isHiddenGem\": false,\r\n    \"sourceUrl\": \"https://www.beautifulbangladesh.gov.bd/cat/heritage/3\",\r\n    \"lastVerifiedAt\": null\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/destinations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destinations"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 403."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 403\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([403]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "19 - Create Ahsan Manzil",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"districtId\": {{dhakaDistrictId}},\r\n    \"categoryId\": {{historicalCategoryId}},\r\n    \"name\": \"Ahsan Manzil\",\r\n    \"nameBn\": \"আহসান মঞ্জিল\",\r\n    \"shortDescription\": \"A historic palace and museum in Old Dhaka.\",\r\n    \"description\": \"Ahsan Manzil was the palace of the Nawabs of Dhaka. Located near the Buriganga River, it preserves the architectural heritage and history of the Nawab family.\",\r\n    \"history\": \"The palace was built during the nineteenth century and the museum opened in 1992.\",\r\n    \"address\": \"Kumartoli, Old Dhaka, Bangladesh\",\r\n    \"latitude\": null,\r\n    \"longitude\": null,\r\n    \"bestVisitingSeason\": null,\r\n    \"openingHours\": null,\r\n    \"estimatedEntryFee\": null,\r\n    \"recommendedVisitMinutes\": null,\r\n    \"travelTips\": \"Check the official museum website for current opening hours and admission information.\",\r\n    \"safetyNotes\": null,\r\n    \"accessibilityNotes\": null,\r\n    \"isFeatured\": true,\r\n    \"isHiddenGem\": false,\r\n    \"sourceUrl\": \"https://www.beautifulbangladesh.gov.bd/cat/heritage/3\",\r\n    \"lastVerifiedAt\": null\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/destinations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destinations"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 201. Fresh database only. If this sample already exists, obtain its ID with a GET request instead of recreating or changing the shared published record."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const value = pm.response.json().id;",
+                  "    pm.test(\"Response contains id\", function () {",
+                  "        pm.expect(value).to.satisfy(v => Number.isInteger(v) && v > 0);",
+                  "    });",
+                  "    if (value !== undefined && value !== null && value !== \"\") pm.collectionVariables.set(\"ahsanManzilId\", String(value));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "20 - Publish Ahsan Manzil",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/destinations/{{ahsanManzilId}}/publish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destinations",
+                "{{ahsanManzilId}}",
+                "publish"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200 or 204. Fresh database only. If this sample already exists, obtain its ID with a GET request instead of recreating or changing the shared published record."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "21 - Get Published Ahsan Manzil",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/destinations?search=Ahsan%20Manzil",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destinations"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "Ahsan Manzil"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 - Destination Media Management",
+      "item": [
+        {
+          "name": "01 - Create Cover Image",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"mediaUrl\": \"https://upload.wikimedia.org/wikipedia/commons/8/82/Ahsan_Manzil,_Dhaka,_Bangladesh_1.jpg\",\r\n    \"mediaType\": 1,\r\n    \"caption\": \"Ahsan Manzil, Dhaka, Bangladesh\",\r\n    \"altText\": \"Exterior of Ahsan Manzil\",\r\n    \"attribution\": \"Tanvir Rahat, Wikimedia Commons. Source: https://commons.wikimedia.org/wiki/File:Ahsan_Manzil,_Dhaka,_Bangladesh_1.jpg\",\r\n    \"license\": \"CC BY-SA 4.0 - https://creativecommons.org/licenses/by-sa/4.0/\",\r\n    \"isCover\": true,\r\n    \"sortOrder\": 0\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/destinations/{{ahsanManzilId}}/media",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destinations",
+                "{{ahsanManzilId}}",
+                "media"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 201. Fresh database only. If this sample already exists, obtain its ID with a GET request instead of recreating or changing the shared published record."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const value = pm.response.json().id;",
+                  "    pm.test(\"Response contains id\", function () {",
+                  "        pm.expect(value).to.satisfy(v => Number.isInteger(v) && v > 0);",
+                  "    });",
+                  "    if (value !== undefined && value !== null && value !== \"\") pm.collectionVariables.set(\"ahsanCoverMediaId\", String(value));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 - Get All Media Admin",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/destinations/{{ahsanManzilId}}/media/admin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destinations",
+                "{{ahsanManzilId}}",
+                "media",
+                "admin"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 - Get Unpublished Destination Media",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/destinations/{{ahsanManzilId}}/media",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destinations",
+                "{{ahsanManzilId}}",
+                "media"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 404. Fresh database only. If this sample already exists, obtain its ID with a GET request instead of recreating or changing the shared published record. Run before publishing Ahsan Manzil; skip on an already-published shared sample."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 404\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([404]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 - Duplicate Cover Image",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"mediaUrl\": \"https://upload.wikimedia.org/wikipedia/commons/8/82/Ahsan_Manzil,_Dhaka,_Bangladesh_1.jpg\",\r\n    \"mediaType\": 1,\r\n    \"caption\": \"Ahsan Manzil, Dhaka, Bangladesh\",\r\n    \"altText\": \"Exterior of Ahsan Manzil\",\r\n    \"attribution\": \"Tanvir Rahat, Wikimedia Commons. Source: https://commons.wikimedia.org/wiki/File:Ahsan_Manzil,_Dhaka,_Bangladesh_1.jpg\",\r\n    \"license\": \"CC BY-SA 4.0 - https://creativecommons.org/licenses/by-sa/4.0/\",\r\n    \"isCover\": true,\r\n    \"sortOrder\": 0\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/destinations/{{ahsanManzilId}}/media",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destinations",
+                "{{ahsanManzilId}}",
+                "media"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 409."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 409\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([409]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 - Create QA Panorama Media",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"mediaUrl\": \"https://example.com/qa-panorama.jpg\",\r\n    \"mediaType\": 3,\r\n    \"caption\": \"Temporary Panorama360 metadata test\",\r\n    \"altText\": \"QA panorama\",\r\n    \"attribution\": null,\r\n    \"license\": null,\r\n    \"isCover\": false,\r\n    \"sortOrder\": 2\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/destinations/{{ahsanManzilId}}/media",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destinations",
+                "{{ahsanManzilId}}",
+                "media"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 201. example.com URL is for metadata validation only."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const value = pm.response.json().id;",
+                  "    pm.test(\"Response contains id\", function () {",
+                  "        pm.expect(value).to.satisfy(v => Number.isInteger(v) && v > 0);",
+                  "    });",
+                  "    if (value !== undefined && value !== null && value !== \"\") pm.collectionVariables.set(\"qaMediaId\", String(value));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 - Update QA Media",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"mediaUrl\": \"https://example.com/qa-video.mp4\",\r\n    \"mediaType\": 2,\r\n    \"caption\": \"Temporary video metadata test\",\r\n    \"altText\": \"QA video\",\r\n    \"attribution\": null,\r\n    \"license\": null,\r\n    \"isCover\": false,\r\n    \"sortOrder\": 1\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/destinations/{{ahsanManzilId}}/media/{{qaMediaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destinations",
+                "{{ahsanManzilId}}",
+                "media",
+                "{{qaMediaId}}"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200 or 204. Use only the temporary QA record ID captured in the corresponding Create request; never use a real record ID. example.com URL is for metadata validation only."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 - Invalid Video Cover",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"mediaUrl\": \"https://example.com/qa-video.mp4\",\r\n    \"mediaType\": 2,\r\n    \"caption\": \"Temporary video metadata test\",\r\n    \"altText\": \"QA video\",\r\n    \"attribution\": null,\r\n    \"license\": null,\r\n    \"isCover\": true,\r\n    \"sortOrder\": 1\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/destinations/{{ahsanManzilId}}/media/{{qaMediaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destinations",
+                "{{ahsanManzilId}}",
+                "media",
+                "{{qaMediaId}}"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 400. Use only the temporary QA record ID captured in the corresponding Create request; never use a real record ID. example.com URL is for metadata validation only."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 - Delete QA Media",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/destinations/{{ahsanManzilId}}/media/{{qaMediaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destinations",
+                "{{ahsanManzilId}}",
+                "media",
+                "{{qaMediaId}}"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200 or 204. Use only the temporary QA record ID captured in the corresponding Create request; never use a real record ID."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 - Get Published Destination Media",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/destinations/{{ahsanManzilId}}/media",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destinations",
+                "{{ahsanManzilId}}",
+                "media"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 - Get Cover Media By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/destinations/{{ahsanManzilId}}/media/{{ahsanCoverMediaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destinations",
+                "{{ahsanManzilId}}",
+                "media",
+                "{{ahsanCoverMediaId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     }
@@ -220,11 +3674,93 @@
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://localhost:5004"
+      "value": "http://localhost:5004",
+      "type": "string"
     },
     {
       "key": "token",
-      "value": ""
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "divisionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "dhakaDivisionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "districtId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "dhakaDistrictId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "categoryId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "historicalCategoryId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "destinationId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "ahsanManzilId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "ahsanCoverMediaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "qaMediaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "touristEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "touristPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "wrongPassword",
+      "value": "Wrong-Password-For-Test!",
+      "type": "string"
     }
   ]
 }

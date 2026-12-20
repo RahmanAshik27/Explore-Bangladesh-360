@@ -29,4 +29,14 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         modelBuilder.ApplyConfigurationsFromAssembly(
             typeof(ApplicationDbContext).Assembly);
     }
+
+    public DbSet<TourPlan> TourPlans => Set<TourPlan>();
+
+    public DbSet<ItineraryActivity> ItineraryActivities
+        => Set<ItineraryActivity>();
+
+    public DbSet<TransportRoute> TransportRoutes
+        => Set<TransportRoute>();
+
+    public DbSet<BudgetItem> BudgetItems => Set<BudgetItem>();
 }

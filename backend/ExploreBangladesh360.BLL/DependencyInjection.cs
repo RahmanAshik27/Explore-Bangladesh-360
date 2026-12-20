@@ -28,6 +28,12 @@ public static class DependencyInjection
             cfg => { },
             typeof(MappingProfile).Assembly);
 
+        // Tour Planner Services
+        services.AddScoped<ITourPlanService, TourPlanService>();
+        services.AddScoped<IItineraryService, ItineraryService>();
+        services.AddScoped<ITransportRouteService, TransportRouteService>();
+        services.AddScoped<IBudgetService, BudgetService>();
+
         return services;
     }
 }

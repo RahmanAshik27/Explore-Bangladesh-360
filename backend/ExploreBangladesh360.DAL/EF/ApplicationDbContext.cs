@@ -60,4 +60,19 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         modelBuilder.ApplyConfigurationsFromAssembly(
             typeof(ApplicationDbContext).Assembly);
     }
+
+    // Tour Company Marketplace - Sohid
+
+    public DbSet<TourCompany> TourCompanies => Set<TourCompany>();
+
+    public DbSet<TourPackage> TourPackages => Set<TourPackage>();
+
+    public DbSet<PackageBooking> PackageBookings => Set<PackageBooking>();
+
+    public DbSet<PackageDeparture> PackageDepartures => Set<PackageDeparture>();
+
+    public DbSet<PackageItinerary> PackageItineraries => Set<PackageItinerary>();
+
+    public DbSet<PackageMedia> PackageMedia => Set<PackageMedia>();
+
 }

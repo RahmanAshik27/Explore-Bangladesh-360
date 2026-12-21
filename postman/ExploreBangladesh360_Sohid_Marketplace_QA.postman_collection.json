@@ -1,0 +1,3076 @@
+{
+  "info": {
+    "name": "Explore Bangladesh 360 - Sohid Marketplace QA",
+    "description": "Local-only ordered QA suite for feature/sohid-company-marketplace (1f2dd8e). Fixed http://localhost:5006; select the Sohid Local QA environment. Supply admin credentials locally. Creates disposable unique fixtures and test users; no shared database. Run first Admin Login alone before running the full collection. Expected statuses are hypotheses based on the implemented contract, not observed results. A successful past-tour completion and concurrent seat confirmation require separate tests. No real credentials or saved examples included.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "12 - Sohid QA Setup and Authentication",
+      "item": [
+        {
+          "name": "01 - Login Local Admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{qaAdminEmail}}\",\n  \"password\": \"{{qaAdminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const run = Date.now().toString();",
+                  "const env = pm.environment;",
+                  "env.set(\"qaRunId\", run);",
+                  "[\"Admin\",\"Owner\",\"Customer\",\"Other\",\"Company\"].forEach(x => env.unset(\"qa\"+x+\"Token\"));",
+                  "env.set(\"qaOwnerEmail\", \"sohid.owner.\"+run+\"@example.com\");",
+                  "env.set(\"qaCustomerEmail\", \"sohid.customer.\"+run+\"@example.com\");",
+                  "env.set(\"qaOtherEmail\", \"sohid.other.\"+run+\"@example.com\");",
+                  "env.set(\"qaTestPassword\", \"Qa!\"+run+\"Az9\");",
+                  "function date(n) { const d = new Date(); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); }",
+                  "env.set(\"qaStartDate\", date(20));",
+                  "env.set(\"qaEndDate\", date(22));",
+                  "env.set(\"qaDeadline\", date(18)+\"T12:00:00Z\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.environment.unset(\"qaAdminToken\");",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"JWT returned\", function () { pm.expect(data.token).to.be.a(\"string\").and.not.empty; });",
+                  "  if (typeof data.token === \"string\" && data.token.length) pm.environment.set(\"qaAdminToken\", data.token);",
+                  "}",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"Correct role awarded\", function () { const data = pm.response.json(); pm.expect(data.roles).to.include(\"Admin\"); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "02 - Verify Admin Access",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5006/api/auth/admin-test",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "03 - Create QA Division",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/divisions",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"QA Division {{qaRunId}}\",\n  \"nameBn\": \"QA Division {{qaRunId}}\",\n  \"description\": \"Disposable local test fixture\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () { pm.expect(pm.response.code).to.be.oneOf([201]); });",
+                  "pm.environment.unset(\"qaDivisionId\");",
+                  "if (pm.response.code === 201) {",
+                  "  const id = pm.response.json().id;",
+                  "  pm.test(\"Response contains valid ID\", function () { pm.expect(Number.isInteger(id) && id > 0).to.eql(true); });",
+                  "  if (Number.isInteger(id) && id > 0) pm.environment.set(\"qaDivisionId\", String(id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "04 - Create QA District",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/districts",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"divisionId\": {{qaDivisionId}},\n  \"name\": \"QA District {{qaRunId}}\",\n  \"nameBn\": \"QA District {{qaRunId}}\",\n  \"description\": \"Disposable local test fixture\",\n  \"coverImageUrl\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () { pm.expect(pm.response.code).to.be.oneOf([201]); });",
+                  "pm.environment.unset(\"qaDistrictId\");",
+                  "if (pm.response.code === 201) {",
+                  "  const id = pm.response.json().id;",
+                  "  pm.test(\"Response contains valid ID\", function () { pm.expect(Number.isInteger(id) && id > 0).to.eql(true); });",
+                  "  if (Number.isInteger(id) && id > 0) pm.environment.set(\"qaDistrictId\", String(id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "05 - Create QA Category",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/destination-categories",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"QA Category {{qaRunId}}\",\n  \"nameBn\": \"QA Category {{qaRunId}}\",\n  \"description\": \"Disposable local test fixture\",\n  \"imageUrl\": null,\n  \"isActive\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () { pm.expect(pm.response.code).to.be.oneOf([201]); });",
+                  "pm.environment.unset(\"qaCategoryId\");",
+                  "if (pm.response.code === 201) {",
+                  "  const id = pm.response.json().id;",
+                  "  pm.test(\"Response contains valid ID\", function () { pm.expect(Number.isInteger(id) && id > 0).to.eql(true); });",
+                  "  if (Number.isInteger(id) && id > 0) pm.environment.set(\"qaCategoryId\", String(id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "06 - Create QA Destination",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/destinations",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"districtId\": {{qaDistrictId}},\n  \"categoryId\": {{qaCategoryId}},\n  \"name\": \"QA Destination {{qaRunId}}\",\n  \"nameBn\": \"QA Destination {{qaRunId}}\",\n  \"shortDescription\": \"Disposable local fixture\",\n  \"description\": \"Test destination for marketplace integration\",\n  \"address\": \"QA local fixture\",\n  \"estimatedEntryFee\": 100,\n  \"recommendedVisitMinutes\": 60,\n  \"isFeatured\": false,\n  \"isHiddenGem\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () { pm.expect(pm.response.code).to.be.oneOf([201]); });",
+                  "pm.environment.unset(\"qaDestinationId\");",
+                  "if (pm.response.code === 201) {",
+                  "  const id = pm.response.json().id;",
+                  "  pm.test(\"Response contains valid ID\", function () { pm.expect(Number.isInteger(id) && id > 0).to.eql(true); });",
+                  "  if (Number.isInteger(id) && id > 0) pm.environment.set(\"qaDestinationId\", String(id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "07 - Publish QA Destination",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "http://localhost:5006/api/destinations/{{qaDestinationId}}/publish",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200/204\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 204]); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "08 - Verify Published Destination",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5006/api/destinations/{{qaDestinationId}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "09 - Register Company Owner",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/auth/register",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"QA Company Owner\",\n  \"email\": \"{{qaOwnerEmail}}\",\n  \"phoneNumber\": \"01700000011\",\n  \"password\": \"{{qaTestPassword}}\",\n  \"confirmPassword\": \"{{qaTestPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200/201\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "10 - Register Customer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/auth/register",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"QA Customer\",\n  \"email\": \"{{qaCustomerEmail}}\",\n  \"phoneNumber\": \"01700000012\",\n  \"password\": \"{{qaTestPassword}}\",\n  \"confirmPassword\": \"{{qaTestPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200/201\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "11 - Register Other Tourist",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/auth/register",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"QA Other Tourist\",\n  \"email\": \"{{qaOtherEmail}}\",\n  \"phoneNumber\": \"01700000013\",\n  \"password\": \"{{qaTestPassword}}\",\n  \"confirmPassword\": \"{{qaTestPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200/201\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "12 - Login Owner Before Approval",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{qaOwnerEmail}}\",\n  \"password\": \"{{qaTestPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.environment.unset(\"qaOwnerToken\");",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"JWT returned\", function () { pm.expect(data.token).to.be.a(\"string\").and.not.empty; });",
+                  "  if (typeof data.token === \"string\" && data.token.length) pm.environment.set(\"qaOwnerToken\", data.token);",
+                  "}",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"Correct role awarded\", function () { const data = pm.response.json(); pm.expect(data.roles).to.include(\"Tourist\"); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "13 - Login Customer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{qaCustomerEmail}}\",\n  \"password\": \"{{qaTestPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.environment.unset(\"qaCustomerToken\");",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"JWT returned\", function () { pm.expect(data.token).to.be.a(\"string\").and.not.empty; });",
+                  "  if (typeof data.token === \"string\" && data.token.length) pm.environment.set(\"qaCustomerToken\", data.token);",
+                  "}",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"Correct role awarded\", function () { const data = pm.response.json(); pm.expect(data.roles).to.include(\"Tourist\"); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "14 - Login Other Tourist",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{qaOtherEmail}}\",\n  \"password\": \"{{qaTestPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.environment.unset(\"qaOtherToken\");",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"JWT returned\", function () { pm.expect(data.token).to.be.a(\"string\").and.not.empty; });",
+                  "  if (typeof data.token === \"string\" && data.token.length) pm.environment.set(\"qaOtherToken\", data.token);",
+                  "}",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"Correct role awarded\", function () { const data = pm.response.json(); pm.expect(data.roles).to.include(\"Tourist\"); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "13 - Tour Company Management",
+      "item": [
+        {
+          "name": "01 - Company Registration Without Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/tourcompanies",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"districtId\": {{qaDistrictId}},\n  \"companyName\": \"QA Tours {{qaRunId}}\",\n  \"description\": \"Disposable local company for marketplace tests\",\n  \"registrationNumber\": \"QA-REG-{{qaRunId}}\",\n  \"tradeLicenseNumber\": \"QA-LIC-{{qaRunId}}\",\n  \"establishedYear\": 2020,\n  \"email\": \"{{qaOwnerEmail}}\",\n  \"phone\": \"01700000011\",\n  \"address\": \"Local QA address\",\n  \"websiteUrl\": \"https://example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 401\", function () { pm.expect(pm.response.code).to.be.oneOf([401]); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "02 - Apply for Tour Company",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/tourcompanies",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaOwnerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"districtId\": {{qaDistrictId}},\n  \"companyName\": \"QA Tours {{qaRunId}}\",\n  \"description\": \"Disposable local company for marketplace tests\",\n  \"registrationNumber\": \"QA-REG-{{qaRunId}}\",\n  \"tradeLicenseNumber\": \"QA-LIC-{{qaRunId}}\",\n  \"establishedYear\": 2020,\n  \"email\": \"{{qaOwnerEmail}}\",\n  \"phone\": \"01700000011\",\n  \"address\": \"Local QA address\",\n  \"websiteUrl\": \"https://example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () { pm.expect(pm.response.code).to.be.oneOf([201]); });",
+                  "pm.environment.unset(\"qaCompanyId\");",
+                  "if (pm.response.code === 201) {",
+                  "  const id = pm.response.json().id;",
+                  "  pm.test(\"Response contains valid ID\", function () { pm.expect(Number.isInteger(id) && id > 0).to.eql(true); });",
+                  "  if (Number.isInteger(id) && id > 0) pm.environment.set(\"qaCompanyId\", String(id));",
+                  "}",
+                  "if ([201].includes(pm.response.code)) {",
+                  "  pm.test(\"verificationStatus is correct\", function () { const data = pm.response.json(); pm.expect(data.verificationStatus).to.eql(1); });",
+                  "  pm.test(\"isActive is correct\", function () { const data = pm.response.json(); pm.expect(data.isActive).to.eql(false); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "03 - Pending Company Hidden From Public",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5006/api/tourcompanies/{{qaCompanyId}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 404\", function () { pm.expect(pm.response.code).to.be.oneOf([404]); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "04 - Get My Company Applications",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5006/api/tourcompanies/me?page=1&pageSize=10",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaOwnerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"List contains the test record\", function () { const data = pm.response.json(); const items = Array.isArray(data) ? data : data.items; pm.expect(items).to.be.an(\"array\"); pm.expect(items.some(x => x.id === Number(pm.environment.get(\"qaCompanyId\")))).to.eql(true); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "05 - Get Pending Companies Admin",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5006/api/tourcompanies/pending?page=1&pageSize=100",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"List contains the test record\", function () { const data = pm.response.json(); const items = Array.isArray(data) ? data : data.items; pm.expect(items).to.be.an(\"array\"); pm.expect(items.some(x => x.id === Number(pm.environment.get(\"qaCompanyId\")))).to.eql(true); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "06 - Tourist Cannot Approve",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "http://localhost:5006/api/tourcompanies/{{qaCompanyId}}/approve",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCustomerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 403\", function () { pm.expect(pm.response.code).to.be.oneOf([403]); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "07 - Cross-owner Company Update Blocked",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/tourcompanies/{{qaCompanyId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaOtherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"districtId\": {{qaDistrictId}},\n  \"companyName\": \"QA Tours {{qaRunId}}\",\n  \"description\": \"Updated local QA company description\",\n  \"registrationNumber\": \"QA-REG-{{qaRunId}}\",\n  \"tradeLicenseNumber\": \"QA-LIC-{{qaRunId}}\",\n  \"establishedYear\": 2020,\n  \"email\": \"{{qaOwnerEmail}}\",\n  \"phone\": \"01700000011\",\n  \"address\": \"Local QA address\",\n  \"websiteUrl\": \"https://example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 403/404\", function () { pm.expect(pm.response.code).to.be.oneOf([403, 404]); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "08 - Reject Pending Company",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/tourcompanies/{{qaCompanyId}}/reject",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"QA review rejection\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"verificationStatus is correct\", function () { const data = pm.response.json(); pm.expect(data.verificationStatus).to.eql(3); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "09 - Edit and Resubmit Rejected Company",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/tourcompanies/{{qaCompanyId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaOwnerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"districtId\": {{qaDistrictId}},\n  \"companyName\": \"QA Tours {{qaRunId}}\",\n  \"description\": \"Updated local QA company description\",\n  \"registrationNumber\": \"QA-REG-{{qaRunId}}\",\n  \"tradeLicenseNumber\": \"QA-LIC-{{qaRunId}}\",\n  \"establishedYear\": 2020,\n  \"email\": \"{{qaOwnerEmail}}\",\n  \"phone\": \"01700000011\",\n  \"address\": \"Local QA address\",\n  \"websiteUrl\": \"https://example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"verificationStatus is correct\", function () { const data = pm.response.json(); pm.expect(data.verificationStatus).to.eql(1); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "10 - Approve Company",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "http://localhost:5006/api/tourcompanies/{{qaCompanyId}}/approve",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"verificationStatus is correct\", function () { const data = pm.response.json(); pm.expect(data.verificationStatus).to.eql(2); });",
+                  "  pm.test(\"isActive is correct\", function () { const data = pm.response.json(); pm.expect(data.isActive).to.eql(true); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "11 - Refresh Token After Approval",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{qaOwnerEmail}}\",\n  \"password\": \"{{qaTestPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.environment.unset(\"qaCompanyToken\");",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"JWT returned\", function () { pm.expect(data.token).to.be.a(\"string\").and.not.empty; });",
+                  "  if (typeof data.token === \"string\" && data.token.length) pm.environment.set(\"qaCompanyToken\", data.token);",
+                  "}",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"Correct role awarded\", function () { const data = pm.response.json(); pm.expect(data.roles).to.include(\"TourCompany\"); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "12 - Get Approved Public Companies",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5006/api/tourcompanies?districtId={{qaDistrictId}}&page=1&pageSize=10",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"List contains the test record\", function () { const data = pm.response.json(); const items = Array.isArray(data) ? data : data.items; pm.expect(items).to.be.an(\"array\"); pm.expect(items.some(x => x.id === Number(pm.environment.get(\"qaCompanyId\")))).to.eql(true); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "13 - Get Approved Company by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5006/api/tourcompanies/{{qaCompanyId}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"verificationStatus is correct\", function () { const data = pm.response.json(); pm.expect(data.verificationStatus).to.eql(2); });",
+                  "  pm.test(\"isActive is correct\", function () { const data = pm.response.json(); pm.expect(data.isActive).to.eql(true); });",
+                  "  pm.test(\"Owner user ID is not exposed\", function () { const data = pm.response.json(); pm.expect(data).not.to.have.property(\"ownerUserId\"); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "14 - Tour Package Management",
+      "item": [
+        {
+          "name": "01 - Tourist Cannot Create Package",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/tourpackages",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCustomerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tourCompanyId\": {{qaCompanyId}},\n  \"destinationId\": {{qaDestinationId}},\n  \"startingDistrictId\": {{qaDistrictId}},\n  \"title\": \"QA Tour Package {{qaRunId}}\",\n  \"shortDescription\": \"Three day local test package\",\n  \"description\": \"QA package for booking and departure workflow\",\n  \"packageType\": 1,\n  \"durationDays\": 3,\n  \"durationNights\": 2,\n  \"pricePerPerson\": 2800,\n  \"discountPrice\": 2500,\n  \"minTravelers\": 1,\n  \"maxTravelers\": 10,\n  \"includesTransport\": true,\n  \"includesAccommodation\": true,\n  \"includesMeals\": true,\n  \"includesGuide\": true,\n  \"inclusions\": \"Transport and meals\",\n  \"exclusions\": \"Personal expenses\",\n  \"cancellationPolicy\": \"Local QA policy\",\n  \"termsAndConditions\": \"Test only\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 403\", function () { pm.expect(pm.response.code).to.be.oneOf([403]); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "02 - Create Draft Package",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/tourpackages",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCompanyToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tourCompanyId\": {{qaCompanyId}},\n  \"destinationId\": {{qaDestinationId}},\n  \"startingDistrictId\": {{qaDistrictId}},\n  \"title\": \"QA Tour Package {{qaRunId}}\",\n  \"shortDescription\": \"Three day local test package\",\n  \"description\": \"QA package for booking and departure workflow\",\n  \"packageType\": 1,\n  \"durationDays\": 3,\n  \"durationNights\": 2,\n  \"pricePerPerson\": 2800,\n  \"discountPrice\": 2500,\n  \"minTravelers\": 1,\n  \"maxTravelers\": 10,\n  \"includesTransport\": true,\n  \"includesAccommodation\": true,\n  \"includesMeals\": true,\n  \"includesGuide\": true,\n  \"inclusions\": \"Transport and meals\",\n  \"exclusions\": \"Personal expenses\",\n  \"cancellationPolicy\": \"Local QA policy\",\n  \"termsAndConditions\": \"Test only\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () { pm.expect(pm.response.code).to.be.oneOf([201]); });",
+                  "pm.environment.unset(\"qaPackageId\");",
+                  "if (pm.response.code === 201) {",
+                  "  const id = pm.response.json().id;",
+                  "  pm.test(\"Response contains valid ID\", function () { pm.expect(Number.isInteger(id) && id > 0).to.eql(true); });",
+                  "  if (Number.isInteger(id) && id > 0) pm.environment.set(\"qaPackageId\", String(id));",
+                  "}",
+                  "if ([201].includes(pm.response.code)) {",
+                  "  pm.test(\"isPublished is correct\", function () { const data = pm.response.json(); pm.expect(data.isPublished).to.eql(false); });",
+                  "  pm.test(\"effectivePrice is correct\", function () { const data = pm.response.json(); pm.expect(data.effectivePrice).to.eql(2500); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "03 - Draft Package Not Public",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5006/api/tourpackages/{{qaPackageId}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 404\", function () { pm.expect(pm.response.code).to.be.oneOf([404]); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "04 - Get My Packages",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5006/api/tourpackages/me?page=1&pageSize=10",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCompanyToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"List contains the test record\", function () { const data = pm.response.json(); const items = Array.isArray(data) ? data : data.items; pm.expect(items).to.be.an(\"array\"); pm.expect(items.some(x => x.id === Number(pm.environment.get(\"qaPackageId\")))).to.eql(true); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "05 - Update Package",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/tourpackages/{{qaPackageId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCompanyToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"destinationId\": {{qaDestinationId}},\n  \"startingDistrictId\": {{qaDistrictId}},\n  \"title\": \"QA Tour Package {{qaRunId}}\",\n  \"shortDescription\": \"Three day local test package\",\n  \"description\": \"Updated local QA package\",\n  \"packageType\": 1,\n  \"durationDays\": 3,\n  \"durationNights\": 2,\n  \"pricePerPerson\": 2800,\n  \"discountPrice\": 2500,\n  \"minTravelers\": 1,\n  \"maxTravelers\": 10,\n  \"includesTransport\": true,\n  \"includesAccommodation\": true,\n  \"includesMeals\": true,\n  \"includesGuide\": true,\n  \"inclusions\": \"Transport and meals\",\n  \"exclusions\": \"Personal expenses\",\n  \"cancellationPolicy\": \"Local QA policy\",\n  \"termsAndConditions\": \"Test only\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"description is correct\", function () { const data = pm.response.json(); pm.expect(data.description).to.eql(\"Updated local QA package\"); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "06 - Invalid Package Duration",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/tourpackages/{{qaPackageId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCompanyToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"destinationId\": {{qaDestinationId}},\n  \"startingDistrictId\": {{qaDistrictId}},\n  \"title\": \"QA Tour Package {{qaRunId}}\",\n  \"shortDescription\": \"Three day local test package\",\n  \"description\": \"Updated local QA package\",\n  \"packageType\": 1,\n  \"durationDays\": 0,\n  \"durationNights\": 2,\n  \"pricePerPerson\": 2800,\n  \"discountPrice\": 2500,\n  \"minTravelers\": 1,\n  \"maxTravelers\": 10,\n  \"includesTransport\": true,\n  \"includesAccommodation\": true,\n  \"includesMeals\": true,\n  \"includesGuide\": true,\n  \"inclusions\": \"Transport and meals\",\n  \"exclusions\": \"Personal expenses\",\n  \"cancellationPolicy\": \"Local QA policy\",\n  \"termsAndConditions\": \"Test only\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "07 - Publish Package",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "http://localhost:5006/api/tourpackages/{{qaPackageId}}/publish",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCompanyToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"isPublished is correct\", function () { const data = pm.response.json(); pm.expect(data.isPublished).to.eql(true); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "08 - Get Published Package by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5006/api/tourpackages/{{qaPackageId}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"isPublished is correct\", function () { const data = pm.response.json(); pm.expect(data.isPublished).to.eql(true); });",
+                  "  pm.test(\"effectivePrice is correct\", function () { const data = pm.response.json(); pm.expect(data.effectivePrice).to.eql(2500); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "09 - Filter Published Packages",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5006/api/tourpackages?companyId={{qaCompanyId}}&destinationId={{qaDestinationId}}&minPrice=2000&maxPrice=3000&page=1&pageSize=10",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"List contains the test record\", function () { const data = pm.response.json(); const items = Array.isArray(data) ? data : data.items; pm.expect(items).to.be.an(\"array\"); pm.expect(items.some(x => x.id === Number(pm.environment.get(\"qaPackageId\")))).to.eql(true); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "15 - Package Itinerary Management",
+      "item": [
+        {
+          "name": "01 - Reject Invalid Day Number",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/tourpackages/{{qaPackageId}}/itinerary",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCompanyToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"destinationId\": {{qaDestinationId}},\n  \"dayNumber\": 0,\n  \"title\": \"QA Sightseeing\",\n  \"description\": \"First day activities\",\n  \"startTime\": \"09:00:00\",\n  \"endTime\": \"12:00:00\",\n  \"sortOrder\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "02 - Create Itinerary Activity",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/tourpackages/{{qaPackageId}}/itinerary",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCompanyToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"destinationId\": {{qaDestinationId}},\n  \"dayNumber\": 1,\n  \"title\": \"QA Sightseeing\",\n  \"description\": \"First day activities\",\n  \"startTime\": \"09:00:00\",\n  \"endTime\": \"12:00:00\",\n  \"sortOrder\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () { pm.expect(pm.response.code).to.be.oneOf([201]); });",
+                  "pm.environment.unset(\"qaItineraryId\");",
+                  "if (pm.response.code === 201) {",
+                  "  const id = pm.response.json().id;",
+                  "  pm.test(\"Response contains valid ID\", function () { pm.expect(Number.isInteger(id) && id > 0).to.eql(true); });",
+                  "  if (Number.isInteger(id) && id > 0) pm.environment.set(\"qaItineraryId\", String(id));",
+                  "}",
+                  "if ([201].includes(pm.response.code)) {",
+                  "  pm.test(\"dayNumber is correct\", function () { const data = pm.response.json(); pm.expect(data.dayNumber).to.eql(1); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "03 - Get Public Itinerary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5006/api/tourpackages/{{qaPackageId}}/itinerary",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"List contains the test record\", function () { const data = pm.response.json(); const items = Array.isArray(data) ? data : data.items; pm.expect(items).to.be.an(\"array\"); pm.expect(items.some(x => x.id === Number(pm.environment.get(\"qaItineraryId\")))).to.eql(true); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "04 - Update Itinerary Activity",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/packageitineraries/{{qaItineraryId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCompanyToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"destinationId\": {{qaDestinationId}},\n  \"dayNumber\": 1,\n  \"title\": \"Updated QA Sightseeing\",\n  \"description\": \"First day activities\",\n  \"startTime\": \"09:00:00\",\n  \"endTime\": \"12:00:00\",\n  \"sortOrder\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"title is correct\", function () { const data = pm.response.json(); pm.expect(data.title).to.eql(\"Updated QA Sightseeing\"); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "05 - Delete Itinerary Activity",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "http://localhost:5006/api/packageitineraries/{{qaItineraryId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCompanyToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 204\", function () { pm.expect(pm.response.code).to.be.oneOf([204]); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "06 - Verify Deleted Activity",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5006/api/tourpackages/{{qaPackageId}}/itinerary",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"Deleted activity is absent\", function () { const data = pm.response.json(); const items = Array.isArray(data) ? data : data.items; pm.expect(items).to.be.an(\"array\"); pm.expect(items.some(x => x.id === Number(pm.environment.get(\"qaItineraryId\")))).to.eql(false); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "16 - Package Media Management",
+      "item": [
+        {
+          "name": "01 - Create First Cover Image",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/tourpackages/{{qaPackageId}}/media",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCompanyToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mediaUrl\": \"https://example.com/qa-image-one.jpg\",\n  \"mediaType\": 1,\n  \"caption\": \"QA image one\",\n  \"altText\": \"QA fixture\",\n  \"isCover\": true,\n  \"sortOrder\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () { pm.expect(pm.response.code).to.be.oneOf([201]); });",
+                  "pm.environment.unset(\"qaMediaOneId\");",
+                  "if (pm.response.code === 201) {",
+                  "  const id = pm.response.json().id;",
+                  "  pm.test(\"Response contains valid ID\", function () { pm.expect(Number.isInteger(id) && id > 0).to.eql(true); });",
+                  "  if (Number.isInteger(id) && id > 0) pm.environment.set(\"qaMediaOneId\", String(id));",
+                  "}",
+                  "if ([201].includes(pm.response.code)) {",
+                  "  pm.test(\"isCover is correct\", function () { const data = pm.response.json(); pm.expect(data.isCover).to.eql(true); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "02 - Create Second Image",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/tourpackages/{{qaPackageId}}/media",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCompanyToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mediaUrl\": \"https://example.com/qa-image-two.jpg\",\n  \"mediaType\": 1,\n  \"caption\": \"QA image two\",\n  \"altText\": \"QA fixture\",\n  \"isCover\": false,\n  \"sortOrder\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () { pm.expect(pm.response.code).to.be.oneOf([201]); });",
+                  "pm.environment.unset(\"qaMediaTwoId\");",
+                  "if (pm.response.code === 201) {",
+                  "  const id = pm.response.json().id;",
+                  "  pm.test(\"Response contains valid ID\", function () { pm.expect(Number.isInteger(id) && id > 0).to.eql(true); });",
+                  "  if (Number.isInteger(id) && id > 0) pm.environment.set(\"qaMediaTwoId\", String(id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "03 - Change Cover Image",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "http://localhost:5006/api/packagemedia/{{qaMediaTwoId}}/cover",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCompanyToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"isCover is correct\", function () { const data = pm.response.json(); pm.expect(data.isCover).to.eql(true); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "04 - Verify Exactly One Cover",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5006/api/tourpackages/{{qaPackageId}}/media",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"Only the second image is cover\", function () { const data = pm.response.json(); const items = Array.isArray(data) ? data : data.items; pm.expect(items).to.be.an(\"array\"); const covers = items.filter(x=>x.isCover); pm.expect(covers.length).to.eql(1); pm.expect(covers[0].id).to.eql(Number(pm.environment.get(\"qaMediaTwoId\"))); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "05 - Delete Old Image",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "http://localhost:5006/api/packagemedia/{{qaMediaOneId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCompanyToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 204\", function () { pm.expect(pm.response.code).to.be.oneOf([204]); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "06 - Verify Deleted Media",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5006/api/tourpackages/{{qaPackageId}}/media",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"Old image is absent\", function () { const data = pm.response.json(); const items = Array.isArray(data) ? data : data.items; pm.expect(items).to.be.an(\"array\"); pm.expect(items.some(x=>x.id===Number(pm.environment.get(\"qaMediaOneId\")))).to.eql(false); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "17 - Package Departure Management",
+      "item": [
+        {
+          "name": "01 - Create Future Departure",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/tourpackages/{{qaPackageId}}/departures",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCompanyToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startDate\": \"{{qaStartDate}}\",\n  \"endDate\": \"{{qaEndDate}}\",\n  \"totalSeats\": 5,\n  \"priceOverride\": 2200,\n  \"bookingDeadline\": \"{{qaDeadline}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () { pm.expect(pm.response.code).to.be.oneOf([201]); });",
+                  "pm.environment.unset(\"qaDepartureId\");",
+                  "if (pm.response.code === 201) {",
+                  "  const id = pm.response.json().id;",
+                  "  pm.test(\"Response contains valid ID\", function () { pm.expect(Number.isInteger(id) && id > 0).to.eql(true); });",
+                  "  if (Number.isInteger(id) && id > 0) pm.environment.set(\"qaDepartureId\", String(id));",
+                  "}",
+                  "if ([201].includes(pm.response.code)) {",
+                  "  pm.test(\"availableSeats is correct\", function () { const data = pm.response.json(); pm.expect(data.availableSeats).to.eql(5); });",
+                  "  pm.test(\"effectivePrice is correct\", function () { const data = pm.response.json(); pm.expect(data.effectivePrice).to.eql(2200); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "02 - Update Departure Capacity",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/packagedepartures/{{qaDepartureId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCompanyToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startDate\": \"{{qaStartDate}}\",\n  \"endDate\": \"{{qaEndDate}}\",\n  \"totalSeats\": 4,\n  \"priceOverride\": 2200,\n  \"bookingDeadline\": \"{{qaDeadline}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"totalSeats is correct\", function () { const data = pm.response.json(); pm.expect(data.totalSeats).to.eql(4); });",
+                  "  pm.test(\"availableSeats is correct\", function () { const data = pm.response.json(); pm.expect(data.availableSeats).to.eql(4); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "03 - Get Public Departures",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5006/api/tourpackages/{{qaPackageId}}/departures",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"Available seat count is correct\", function () { const data = pm.response.json(); const items = Array.isArray(data) ? data : data.items; pm.expect(items).to.be.an(\"array\"); const departure=items.find(x=>x.id===Number(pm.environment.get(\"qaDepartureId\"))); pm.expect(departure).to.be.an(\"object\"); pm.expect(departure.availableSeats).to.eql(4); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "18 - Package Booking and Capacity Tests",
+      "item": [
+        {
+          "name": "01 - Booking History Without Token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5006/api/packagebookings/me",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 401\", function () { pm.expect(pm.response.code).to.be.oneOf([401]); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "02 - Create First Pending Booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/packagebookings",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCustomerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tourPackageId\": {{qaPackageId}},\n  \"packageDepartureId\": {{qaDepartureId}},\n  \"travelerCount\": 3,\n  \"contactName\": \"QA Traveler\",\n  \"contactPhone\": \"01700000012\",\n  \"contactEmail\": \"{{qaCustomerEmail}}\",\n  \"specialRequests\": \"Local QA booking\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () { pm.expect(pm.response.code).to.be.oneOf([201]); });",
+                  "pm.environment.unset(\"qaBookingOneId\");",
+                  "if (pm.response.code === 201) {",
+                  "  const id = pm.response.json().id;",
+                  "  pm.test(\"Response contains valid ID\", function () { pm.expect(Number.isInteger(id) && id > 0).to.eql(true); });",
+                  "  if (Number.isInteger(id) && id > 0) pm.environment.set(\"qaBookingOneId\", String(id));",
+                  "}",
+                  "if ([201].includes(pm.response.code)) {",
+                  "  pm.test(\"status is correct\", function () { const data = pm.response.json(); pm.expect(data.status).to.eql(1); });",
+                  "  pm.test(\"unitPrice is correct\", function () { const data = pm.response.json(); pm.expect(data.unitPrice).to.eql(2200); });",
+                  "  pm.test(\"totalAmount is correct\", function () { const data = pm.response.json(); pm.expect(data.totalAmount).to.eql(6600); });",
+                  "  pm.test(\"currency is correct\", function () { const data = pm.response.json(); pm.expect(data.currency).to.eql(\"BDT\"); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "03 - Create Competing Pending Booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/packagebookings",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaOtherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tourPackageId\": {{qaPackageId}},\n  \"packageDepartureId\": {{qaDepartureId}},\n  \"travelerCount\": 3,\n  \"contactName\": \"QA Traveler\",\n  \"contactPhone\": \"01700000012\",\n  \"contactEmail\": \"{{qaOtherEmail}}\",\n  \"specialRequests\": \"Local QA booking\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () { pm.expect(pm.response.code).to.be.oneOf([201]); });",
+                  "pm.environment.unset(\"qaBookingTwoId\");",
+                  "if (pm.response.code === 201) {",
+                  "  const id = pm.response.json().id;",
+                  "  pm.test(\"Response contains valid ID\", function () { pm.expect(Number.isInteger(id) && id > 0).to.eql(true); });",
+                  "  if (Number.isInteger(id) && id > 0) pm.environment.set(\"qaBookingTwoId\", String(id));",
+                  "}",
+                  "if ([201].includes(pm.response.code)) {",
+                  "  pm.test(\"status is correct\", function () { const data = pm.response.json(); pm.expect(data.status).to.eql(1); });",
+                  "  pm.test(\"unitPrice is correct\", function () { const data = pm.response.json(); pm.expect(data.unitPrice).to.eql(2200); });",
+                  "  pm.test(\"totalAmount is correct\", function () { const data = pm.response.json(); pm.expect(data.totalAmount).to.eql(6600); });",
+                  "  pm.test(\"currency is correct\", function () { const data = pm.response.json(); pm.expect(data.currency).to.eql(\"BDT\"); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "04 - Get My Bookings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5006/api/packagebookings/me?page=1&pageSize=10",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCustomerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"List contains the test record\", function () { const data = pm.response.json(); const items = Array.isArray(data) ? data : data.items; pm.expect(items).to.be.an(\"array\"); pm.expect(items.some(x => x.id === Number(pm.environment.get(\"qaBookingOneId\")))).to.eql(true); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "05 - Get Company Bookings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5006/api/packagebookings/company?page=1&pageSize=10",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCompanyToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"List contains the test record\", function () { const data = pm.response.json(); const items = Array.isArray(data) ? data : data.items; pm.expect(items).to.be.an(\"array\"); pm.expect(items.some(x => x.id === Number(pm.environment.get(\"qaBookingOneId\")))).to.eql(true); });",
+                  "  pm.test(\"List contains the test record\", function () { const data = pm.response.json(); const items = Array.isArray(data) ? data : data.items; pm.expect(items).to.be.an(\"array\"); pm.expect(items.some(x => x.id === Number(pm.environment.get(\"qaBookingTwoId\")))).to.eql(true); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "06 - Get Own Booking By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5006/api/packagebookings/{{qaBookingOneId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCustomerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"status is correct\", function () { const data = pm.response.json(); pm.expect(data.status).to.eql(1); });",
+                  "  pm.test(\"totalAmount is correct\", function () { const data = pm.response.json(); pm.expect(data.totalAmount).to.eql(6600); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "07 - Other Tourist Cannot Read Booking",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5006/api/packagebookings/{{qaBookingOneId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaOtherToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 403/404\", function () { pm.expect(pm.response.code).to.be.oneOf([403, 404]); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "08 - Other Tourist Cannot Cancel Booking",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/packagebookings/{{qaBookingOneId}}/cancel",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaOtherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Unauthorized test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 403/404\", function () { pm.expect(pm.response.code).to.be.oneOf([403, 404]); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "09 - Tourist Cannot Confirm Booking",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "http://localhost:5006/api/packagebookings/{{qaBookingOneId}}/confirm",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCustomerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 403\", function () { pm.expect(pm.response.code).to.be.oneOf([403]); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "10 - Pending Bookings Do Not Reserve Seats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5006/api/tourpackages/{{qaPackageId}}/departures",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"Available seat count is correct\", function () { const data = pm.response.json(); const items = Array.isArray(data) ? data : data.items; pm.expect(items).to.be.an(\"array\"); const departure=items.find(x=>x.id===Number(pm.environment.get(\"qaDepartureId\"))); pm.expect(departure).to.be.an(\"object\"); pm.expect(departure.availableSeats).to.eql(4); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "11 - Confirm First Booking",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "http://localhost:5006/api/packagebookings/{{qaBookingOneId}}/confirm",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCompanyToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"status is correct\", function () { const data = pm.response.json(); pm.expect(data.status).to.eql(2); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "12 - Verify Seats After Confirmation",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5006/api/tourpackages/{{qaPackageId}}/departures",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"Available seat count is correct\", function () { const data = pm.response.json(); const items = Array.isArray(data) ? data : data.items; pm.expect(items).to.be.an(\"array\"); const departure=items.find(x=>x.id===Number(pm.environment.get(\"qaDepartureId\"))); pm.expect(departure).to.be.an(\"object\"); pm.expect(departure.availableSeats).to.eql(1); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "13 - Overbooking Must Be Rejected",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "http://localhost:5006/api/packagebookings/{{qaBookingTwoId}}/confirm",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCompanyToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Sequential capacity rejection; concurrent race test is separate."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 409\", function () { pm.expect(pm.response.code).to.be.oneOf([409]); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "14 - Reject Second Pending Booking",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/packagebookings/{{qaBookingTwoId}}/reject",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCompanyToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"QA capacity test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"status is correct\", function () { const data = pm.response.json(); pm.expect(data.status).to.eql(3); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "15 - Cannot Complete a Future Tour",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "http://localhost:5006/api/packagebookings/{{qaBookingOneId}}/complete",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCompanyToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Negative test only. A successful completion requires a past departure fixture."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 409\", function () { pm.expect(pm.response.code).to.be.oneOf([409]); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "16 - Customer Cancels Confirmed Booking",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/packagebookings/{{qaBookingOneId}}/cancel",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCustomerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"QA customer cancellation\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"status is correct\", function () { const data = pm.response.json(); pm.expect(data.status).to.eql(4); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "17 - Verify Released Seats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5006/api/tourpackages/{{qaPackageId}}/departures",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"Available seat count is correct\", function () { const data = pm.response.json(); const items = Array.isArray(data) ? data : data.items; pm.expect(items).to.be.an(\"array\"); const departure=items.find(x=>x.id===Number(pm.environment.get(\"qaDepartureId\"))); pm.expect(departure).to.be.an(\"object\"); pm.expect(departure.availableSeats).to.eql(4); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "18 - Create Confirmed-Cascade Fixture",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/packagebookings",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCustomerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tourPackageId\": {{qaPackageId}},\n  \"packageDepartureId\": {{qaDepartureId}},\n  \"travelerCount\": 2,\n  \"contactName\": \"QA Traveler\",\n  \"contactPhone\": \"01700000012\",\n  \"contactEmail\": \"{{qaCustomerEmail}}\",\n  \"specialRequests\": \"Local QA booking\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () { pm.expect(pm.response.code).to.be.oneOf([201]); });",
+                  "pm.environment.unset(\"qaBookingThreeId\");",
+                  "if (pm.response.code === 201) {",
+                  "  const id = pm.response.json().id;",
+                  "  pm.test(\"Response contains valid ID\", function () { pm.expect(Number.isInteger(id) && id > 0).to.eql(true); });",
+                  "  if (Number.isInteger(id) && id > 0) pm.environment.set(\"qaBookingThreeId\", String(id));",
+                  "}",
+                  "if ([201].includes(pm.response.code)) {",
+                  "  pm.test(\"status is correct\", function () { const data = pm.response.json(); pm.expect(data.status).to.eql(1); });",
+                  "  pm.test(\"unitPrice is correct\", function () { const data = pm.response.json(); pm.expect(data.unitPrice).to.eql(2200); });",
+                  "  pm.test(\"totalAmount is correct\", function () { const data = pm.response.json(); pm.expect(data.totalAmount).to.eql(4400); });",
+                  "  pm.test(\"currency is correct\", function () { const data = pm.response.json(); pm.expect(data.currency).to.eql(\"BDT\"); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "19 - Confirm Cascade Fixture",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "http://localhost:5006/api/packagebookings/{{qaBookingThreeId}}/confirm",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCompanyToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"status is correct\", function () { const data = pm.response.json(); pm.expect(data.status).to.eql(2); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "20 - Create Pending-Cascade Fixture",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/packagebookings",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaOtherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tourPackageId\": {{qaPackageId}},\n  \"packageDepartureId\": {{qaDepartureId}},\n  \"travelerCount\": 1,\n  \"contactName\": \"QA Traveler\",\n  \"contactPhone\": \"01700000012\",\n  \"contactEmail\": \"{{qaOtherEmail}}\",\n  \"specialRequests\": \"Local QA booking\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () { pm.expect(pm.response.code).to.be.oneOf([201]); });",
+                  "pm.environment.unset(\"qaBookingFourId\");",
+                  "if (pm.response.code === 201) {",
+                  "  const id = pm.response.json().id;",
+                  "  pm.test(\"Response contains valid ID\", function () { pm.expect(Number.isInteger(id) && id > 0).to.eql(true); });",
+                  "  if (Number.isInteger(id) && id > 0) pm.environment.set(\"qaBookingFourId\", String(id));",
+                  "}",
+                  "if ([201].includes(pm.response.code)) {",
+                  "  pm.test(\"status is correct\", function () { const data = pm.response.json(); pm.expect(data.status).to.eql(1); });",
+                  "  pm.test(\"unitPrice is correct\", function () { const data = pm.response.json(); pm.expect(data.unitPrice).to.eql(2200); });",
+                  "  pm.test(\"totalAmount is correct\", function () { const data = pm.response.json(); pm.expect(data.totalAmount).to.eql(2200); });",
+                  "  pm.test(\"currency is correct\", function () { const data = pm.response.json(); pm.expect(data.currency).to.eql(\"BDT\"); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "19 - Cancellation, Unpublish and Cleanup",
+      "item": [
+        {
+          "name": "01 - Cancel Departure",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "http://localhost:5006/api/packagedepartures/{{qaDepartureId}}/cancel",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCompanyToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"status is correct\", function () { const data = pm.response.json(); pm.expect(data.status).to.eql(3); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "02 - Verify Confirmed Booking Cascade Cancelled",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5006/api/packagebookings/{{qaBookingThreeId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCustomerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"status is correct\", function () { const data = pm.response.json(); pm.expect(data.status).to.eql(4); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "03 - Verify Pending Booking Cascade Cancelled",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5006/api/packagebookings/{{qaBookingFourId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaOtherToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"status is correct\", function () { const data = pm.response.json(); pm.expect(data.status).to.eql(4); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "04 - Unpublish Package",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "http://localhost:5006/api/tourpackages/{{qaPackageId}}/unpublish",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCompanyToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"isPublished is correct\", function () { const data = pm.response.json(); pm.expect(data.isPublished).to.eql(false); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "05 - Unpublished Package Not Public",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5006/api/tourpackages/{{qaPackageId}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 404\", function () { pm.expect(pm.response.code).to.be.oneOf([404]); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "06 - Soft Delete Package",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "http://localhost:5006/api/tourpackages/{{qaPackageId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaCompanyToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 204\", function () { pm.expect(pm.response.code).to.be.oneOf([204]); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "07 - Suspend Company",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "http://localhost:5006/api/tourcompanies/{{qaCompanyId}}/suspend",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaAdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"QA suspension test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if ([200].includes(pm.response.code)) {",
+                  "  pm.test(\"verificationStatus is correct\", function () { const data = pm.response.json(); pm.expect(data.verificationStatus).to.eql(4); });",
+                  "  pm.test(\"isActive is correct\", function () { const data = pm.response.json(); pm.expect(data.isActive).to.eql(false); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "08 - Suspended Company Not Public",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5006/api/tourcompanies/{{qaCompanyId}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 404\", function () { pm.expect(pm.response.code).to.be.oneOf([404]); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    }
+  ]
+}

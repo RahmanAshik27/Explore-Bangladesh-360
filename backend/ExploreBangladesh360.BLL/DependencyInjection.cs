@@ -1,4 +1,4 @@
-﻿
+
 using ExploreBangladesh360.BLL.Interfaces;
 using ExploreBangladesh360.BLL.Mapper;
 using ExploreBangladesh360.BLL.Services;
@@ -51,7 +51,7 @@ public static class DependencyInjection
         services.AddScoped<ITransportRouteService, TransportRouteService>();
         services.AddScoped<IBudgetService, BudgetService>();
 
-        
+
         // Tour Company Marketplace - Sohid
         services.AddScoped<ITourCompanyService, TourCompanyService>();
         services.AddScoped<ITourPackageService, TourPackageService>();
@@ -67,4 +67,3 @@ public static class DependencyInjection
         return services;
     }
 }
-

@@ -51,6 +51,20 @@ public static class DependencyInjection
         services.AddScoped<ITransportRouteService, TransportRouteService>();
         services.AddScoped<IBudgetService, BudgetService>();
 
+        
+        // Tour Company Marketplace - Sohid
+        services.AddScoped<ITourCompanyService, TourCompanyService>();
+        services.AddScoped<ITourPackageService, TourPackageService>();
+        services.AddScoped<IPackageItineraryService, PackageItineraryService>();
+        services.AddScoped<IPackageMediaService, PackageMediaService>();
+        services.AddScoped<IPackageDepartureService, PackageDepartureService>();
+        services.AddScoped<IPackageBookingService, PackageBookingService>();
+
+        services.AddScoped<
+            ExploreBangladesh360.DAL.Interfaces.IPackageBookingRepository,
+            ExploreBangladesh360.DAL.Repositories.PackageBookingRepository>();
+
         return services;
     }
 }
+

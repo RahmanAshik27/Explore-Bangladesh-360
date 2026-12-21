@@ -12,6 +12,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
     }
 
+    // Destination Discovery - Ashik
+
     public DbSet<Division> Divisions { get; set; }
 
     public DbSet<District> Districts { get; set; }
@@ -22,13 +24,23 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<DestinationMedia> DestinationMedia { get; set; }
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
-    {
-        base.OnModelCreating(modelBuilder);
 
-        modelBuilder.ApplyConfigurationsFromAssembly(
-            typeof(ApplicationDbContext).Assembly);
-    }
+    // Tour Guide Marketplace - Adib
+
+    public DbSet<GuideProfile> GuideProfiles { get; set; }
+
+    public DbSet<GuideApplication> GuideApplications { get; set; }
+
+    public DbSet<GuideBooking> GuideBookings { get; set; }
+
+    public DbSet<GuideServiceArea> GuideServiceAreas { get; set; }
+
+    public DbSet<GuideLanguage> GuideLanguages { get; set; }
+
+    public DbSet<GuideAvailability> GuideAvailabilities { get; set; }
+
+
+    // Smart Tour Planner - Mostafiz
 
     public DbSet<TourPlan> TourPlans => Set<TourPlan>();
 
@@ -39,4 +51,13 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         => Set<TransportRoute>();
 
     public DbSet<BudgetItem> BudgetItems => Set<BudgetItem>();
+
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        modelBuilder.ApplyConfigurationsFromAssembly(
+            typeof(ApplicationDbContext).Assembly);
+    }
 }

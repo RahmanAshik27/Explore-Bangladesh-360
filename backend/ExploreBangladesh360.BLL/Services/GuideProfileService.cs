@@ -59,6 +59,7 @@ public class GuideProfileService : IGuideProfileService
 
         var query = PublicGuides();
 
+        // Filter by district
         if (request.DistrictId.HasValue)
         {
             int districtId = request.DistrictId.Value;
@@ -69,6 +70,7 @@ public class GuideProfileService : IGuideProfileService
                     sa.DistrictId == districtId));
         }
 
+        // Filter by language
         if (!string.IsNullOrWhiteSpace(request.Language))
         {
             string language = request.Language.Trim();
@@ -79,6 +81,7 @@ public class GuideProfileService : IGuideProfileService
                     gl.LanguageName == language));
         }
 
+        // Filter by maximum daily rate
         if (request.MaxDailyRate.HasValue)
         {
             decimal maxRate = request.MaxDailyRate.Value;
@@ -87,6 +90,7 @@ public class GuideProfileService : IGuideProfileService
                 g.DailyRate <= maxRate);
         }
 
+        // Filter by group size
         if (request.MinGroupSize.HasValue)
         {
             int groupSize = request.MinGroupSize.Value;
@@ -99,11 +103,15 @@ public class GuideProfileService : IGuideProfileService
             .OrderBy(g => g.Id)
             .ToPagedResultAsync(request);
 
+        var guideDTOs = _mapper.Map<
+            List<GuideProfileResponseDTO>>(page.Items);
+
+        // Include languages and districts in search results
+        await PopulateProfileDetailsAsync(guideDTOs);
+
         return new PagedResult<GuideProfileResponseDTO>
         {
-            Items = _mapper.Map<
-                List<GuideProfileResponseDTO>>(page.Items),
-
+            Items = guideDTOs,
             TotalCount = page.TotalCount,
             Page = page.Page,
             PageSize = page.PageSize
@@ -123,8 +131,7 @@ public class GuideProfileService : IGuideProfileService
 
         return profile == null
             ? null
-            : _mapper.Map<GuideProfileResponseDTO>(
-                profile);
+            : await MapProfileWithDetailsAsync(profile);
     }
 
     // Approved guide views their own profile
@@ -136,12 +143,12 @@ public class GuideProfileService : IGuideProfileService
         var profile = await _context.GuideProfiles
             .AsNoTracking()
             .Include(g => g.User)
-            .FirstOrDefaultAsync(g => g.UserId == userId);
+            .FirstOrDefaultAsync(g =>
+                g.UserId == userId);
 
         return profile == null
             ? null
-            : _mapper.Map<GuideProfileResponseDTO>(
-                profile);
+            : await MapProfileWithDetailsAsync(profile);
     }
 
     // Approved guide updates their own profile
@@ -168,7 +175,8 @@ public class GuideProfileService : IGuideProfileService
 
         var profile = await _context.GuideProfiles
             .Include(g => g.User)
-            .FirstOrDefaultAsync(g => g.UserId == userId);
+            .FirstOrDefaultAsync(g =>
+                g.UserId == userId);
 
         if (profile == null)
         {
@@ -187,16 +195,129 @@ public class GuideProfileService : IGuideProfileService
                 "Guide approval required.");
         }
 
+        // Update basic profile information
         profile.Bio = bio;
         profile.ExperienceYears = dto.ExperienceYears;
         profile.DailyRate = dto.DailyRate;
         profile.MaxGroupSize = dto.MaxGroupSize;
         profile.UpdatedAt = DateTime.UtcNow;
 
+        // Update languages if provided
+        if (dto.Languages != null)
+        {
+            var languages = dto.Languages
+                .Select(l => l?.Trim() ?? string.Empty)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            if (languages.Any(l =>
+                string.IsNullOrWhiteSpace(l) ||
+                l.Length > 100))
+            {
+                throw new ArgumentException(
+                    "Invalid guide language.");
+            }
+
+            var existingLanguages =
+                await _context.GuideLanguages
+                    .Where(l =>
+                        l.GuideProfileId == profile.Id)
+                    .ToListAsync();
+
+            var requestedLanguages = new HashSet<string>(
+                languages,
+                StringComparer.OrdinalIgnoreCase);
+
+            // Remove unselected languages
+            _context.GuideLanguages.RemoveRange(
+                existingLanguages.Where(l =>
+                    !requestedLanguages.Contains(
+                        l.LanguageName)));
+
+            // Add newly selected languages
+            foreach (var language in languages)
+            {
+                bool alreadyExists = existingLanguages.Any(l =>
+                    string.Equals(
+                        l.LanguageName,
+                        language,
+                        StringComparison.OrdinalIgnoreCase));
+
+                if (!alreadyExists)
+                {
+                    _context.GuideLanguages.Add(
+                        new GuideLanguage
+                        {
+                            GuideProfileId = profile.Id,
+                            LanguageName = language
+                        });
+                }
+            }
+        }
+
+        // Update service districts if provided
+        if (dto.DistrictIds != null)
+        {
+            var districtIds = dto.DistrictIds
+                .Distinct()
+                .ToList();
+
+            if (districtIds.Any(id => id <= 0))
+            {
+                throw new ArgumentException(
+                    "Invalid district ID.");
+            }
+
+            // Verify that all district IDs exist
+            int validDistrictCount = await _context
+                .Set<District>()
+                .CountAsync(d =>
+                    districtIds.Contains(d.Id));
+
+            if (validDistrictCount != districtIds.Count)
+            {
+                throw new ArgumentException(
+                    "One or more districts do not exist.");
+            }
+
+            var existingAreas =
+                await _context.GuideServiceAreas
+                    .Where(a =>
+                        a.GuideProfileId == profile.Id)
+                    .ToListAsync();
+
+            var requestedDistricts =
+                districtIds.ToHashSet();
+
+            // Remove unselected districts
+            _context.GuideServiceAreas.RemoveRange(
+                existingAreas.Where(a =>
+                    !requestedDistricts.Contains(
+                        a.DistrictId)));
+
+            // Add newly selected districts
+            foreach (var districtId in districtIds)
+            {
+                bool alreadyExists = existingAreas.Any(a =>
+                    a.DistrictId == districtId);
+
+                if (!alreadyExists)
+                {
+                    _context.GuideServiceAreas.Add(
+                        new GuideServiceArea
+                        {
+                            GuideProfileId = profile.Id,
+                            DistrictId = districtId
+                        });
+                }
+            }
+        }
+
+        // Save all changes together
         await _context.SaveChangesAsync();
 
-        return _mapper.Map<GuideProfileResponseDTO>(
-            profile);
+        // Return profile with languages and districts
+        return await MapProfileWithDetailsAsync(profile);
     }
 
     // Approved guide publishes their completed profile
@@ -207,7 +328,8 @@ public class GuideProfileService : IGuideProfileService
 
         var profile = await _context.GuideProfiles
             .Include(g => g.User)
-            .FirstOrDefaultAsync(g => g.UserId == userId);
+            .FirstOrDefaultAsync(g =>
+                g.UserId == userId);
 
         if (profile == null)
         {
@@ -245,7 +367,77 @@ public class GuideProfileService : IGuideProfileService
 
         await _context.SaveChangesAsync();
 
-        return _mapper.Map<GuideProfileResponseDTO>(profile);
+        return await MapProfileWithDetailsAsync(profile);
+    }
+
+    // Convert one guide profile to a detailed DTO
+    private async Task<GuideProfileResponseDTO>
+        MapProfileWithDetailsAsync(GuideProfile profile)
+    {
+        var dto = _mapper.Map<GuideProfileResponseDTO>(
+            profile);
+
+        await PopulateProfileDetailsAsync(
+            new List<GuideProfileResponseDTO> { dto });
+
+        return dto;
+    }
+
+    // Load languages and districts for one or multiple guides
+    private async Task PopulateProfileDetailsAsync(
+        List<GuideProfileResponseDTO> guideDTOs)
+    {
+        if (guideDTOs.Count == 0)
+            return;
+
+        var guideIds = guideDTOs
+            .Select(g => g.Id)
+            .Distinct()
+            .ToList();
+
+        // Load languages from the database
+        var languages = await _context.GuideLanguages
+            .AsNoTracking()
+            .Where(l =>
+                guideIds.Contains(l.GuideProfileId))
+            .Select(l => new
+            {
+                l.GuideProfileId,
+                l.LanguageName
+            })
+            .ToListAsync();
+
+        // Load service districts from the database
+        var districts = await _context.GuideServiceAreas
+            .AsNoTracking()
+            .Where(a =>
+                guideIds.Contains(a.GuideProfileId))
+            .Select(a => new
+            {
+                a.GuideProfileId,
+                a.DistrictId
+            })
+            .ToListAsync();
+
+        // Populate the response DTOs
+        foreach (var dto in guideDTOs)
+        {
+            dto.Languages = languages
+                .Where(l =>
+                    l.GuideProfileId == dto.Id)
+                .Select(l => l.LanguageName)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(l => l)
+                .ToList();
+
+            dto.DistrictIds = districts
+                .Where(a =>
+                    a.GuideProfileId == dto.Id)
+                .Select(a => a.DistrictId)
+                .Distinct()
+                .OrderBy(id => id)
+                .ToList();
+        }
     }
 
     // Confirm the user has an active Guide account

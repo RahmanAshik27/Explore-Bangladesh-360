@@ -1,4 +1,5 @@
 ﻿
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 
 namespace ExploreBangladesh360.BLL.DTOs;
@@ -17,4 +18,8 @@ public class UpdateGuideProfileDTO
 
     [Range(1, int.MaxValue)]
     public int MaxGroupSize { get; set; }
+
+    public List<string>? Languages { get; set; }
+
+    public List<int>? DistrictIds { get; set; }
 }

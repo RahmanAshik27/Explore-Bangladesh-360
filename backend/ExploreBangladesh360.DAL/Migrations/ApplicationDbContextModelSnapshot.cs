@@ -104,6 +104,64 @@ namespace ExploreBangladesh360.DAL.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("ExploreBangladesh360.DAL.Model.BudgetItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal?>("ActualTotalCost")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("Category")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("EstimatedUnitCost")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("ItineraryActivityId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("TourPlanId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ItineraryActivityId", "TourPlanId");
+
+                    b.HasIndex("TourPlanId", "Category");
+
+                    b.ToTable("BudgetItems", t =>
+                        {
+                            t.HasCheckConstraint("CK_BudgetItem_ActualTotalCost", "[ActualTotalCost] >= 0");
+
+                            t.HasCheckConstraint("CK_BudgetItem_Category", "[Category] IN (1, 2, 3, 4, 5, 6, 7, 8, 9)");
+
+                            t.HasCheckConstraint("CK_BudgetItem_EstimatedUnitCost", "[EstimatedUnitCost] >= 0");
+
+                            t.HasCheckConstraint("CK_BudgetItem_Quantity", "[Quantity] >= 1");
+                        });
+                });
+
             modelBuilder.Entity("ExploreBangladesh360.DAL.Model.Destination", b =>
                 {
                     b.Property<int>("Id")
@@ -620,6 +678,252 @@ namespace ExploreBangladesh360.DAL.Migrations
                     b.ToTable("GuideServiceAreas");
                 });
 
+            modelBuilder.Entity("ExploreBangladesh360.DAL.Model.ItineraryActivity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ActivityType")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DayNumber")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("DestinationId")
+                        .HasColumnType("int");
+
+                    b.Property<TimeOnly?>("EndTime")
+                        .HasColumnType("time");
+
+                    b.Property<bool>("IsCompleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<TimeOnly?>("StartTime")
+                        .HasColumnType("time");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("TourPlanId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("TransportRouteId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DestinationId");
+
+                    b.HasIndex("TransportRouteId");
+
+                    b.HasIndex("TourPlanId", "DayNumber", "SortOrder");
+
+                    b.ToTable("ItineraryActivities", t =>
+                        {
+                            t.HasCheckConstraint("CK_ItineraryActivity_ActivityType", "[ActivityType] IN (1, 2, 3, 4, 5, 6, 7, 8)");
+
+                            t.HasCheckConstraint("CK_ItineraryActivity_DayNumber", "[DayNumber] >= 1");
+
+                            t.HasCheckConstraint("CK_ItineraryActivity_SortOrder", "[SortOrder] >= 0");
+
+                            t.HasCheckConstraint("CK_ItineraryActivity_Time", "[EndTime] >= [StartTime]");
+                        });
+                });
+
+            modelBuilder.Entity("ExploreBangladesh360.DAL.Model.TourPlan", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal?>("BudgetLimit")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("DestinationId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<int?>("PreferredTransport")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("StartingDistrictId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("TravelStyle")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TravelerCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StartingDistrictId");
+
+                    b.HasIndex("DestinationId", "StartDate");
+
+                    b.HasIndex("UserId", "Status");
+
+                    b.ToTable("TourPlans", t =>
+                        {
+                            t.HasCheckConstraint("CK_TourPlan_BudgetLimit", "[BudgetLimit] >= 0");
+
+                            t.HasCheckConstraint("CK_TourPlan_Dates", "[EndDate] >= [StartDate]");
+
+                            t.HasCheckConstraint("CK_TourPlan_PreferredTransport", "[PreferredTransport] IN (1, 2, 3, 4, 5, 6, 7, 8)");
+
+                            t.HasCheckConstraint("CK_TourPlan_Status", "[Status] IN (1, 2, 3, 4)");
+
+                            t.HasCheckConstraint("CK_TourPlan_TravelStyle", "[TravelStyle] IN (1, 2, 3)");
+
+                            t.HasCheckConstraint("CK_TourPlan_TravelerCount", "[TravelerCount] > 0");
+                        });
+                });
+
+            modelBuilder.Entity("ExploreBangladesh360.DAL.Model.TransportRoute", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ArrivalPoint")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("BookingUrl")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeparturePoint")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int?>("DestinationId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("DistanceKm")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<int?>("EstimatedDurationMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FareBasis")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FromDistrictId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastVerifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("MaxFare")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("MinFare")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("OperatorName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("ScheduleNotes")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ServiceClass")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("SourceUrl")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("ToDistrictId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TransportType")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ToDistrictId");
+
+                    b.HasIndex("DestinationId", "IsActive");
+
+                    b.HasIndex("FromDistrictId", "ToDistrictId", "TransportType", "IsActive");
+
+                    b.ToTable("TransportRoutes", t =>
+                        {
+                            t.HasCheckConstraint("CK_TransportRoute_Distance", "[DistanceKm] > 0");
+
+                            t.HasCheckConstraint("CK_TransportRoute_Duration", "[EstimatedDurationMinutes] > 0");
+
+                            t.HasCheckConstraint("CK_TransportRoute_FareBasis", "[FareBasis] IN (1, 2)");
+
+                            t.HasCheckConstraint("CK_TransportRoute_FareRange", "[MaxFare] >= [MinFare]");
+
+                            t.HasCheckConstraint("CK_TransportRoute_MaxFare", "[MaxFare] >= 0");
+
+                            t.HasCheckConstraint("CK_TransportRoute_MinFare", "[MinFare] >= 0");
+
+                            t.HasCheckConstraint("CK_TransportRoute_TransportType", "[TransportType] IN (1, 2, 3, 4, 5, 6, 7, 8)");
+                        });
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
                 {
                     b.Property<string>("Id")
@@ -753,6 +1057,25 @@ namespace ExploreBangladesh360.DAL.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("ExploreBangladesh360.DAL.Model.BudgetItem", b =>
+                {
+                    b.HasOne("ExploreBangladesh360.DAL.Model.TourPlan", "TourPlan")
+                        .WithMany("BudgetItems")
+                        .HasForeignKey("TourPlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ExploreBangladesh360.DAL.Model.ItineraryActivity", "ItineraryActivity")
+                        .WithMany("BudgetItems")
+                        .HasForeignKey("ItineraryActivityId", "TourPlanId")
+                        .HasPrincipalKey("Id", "TourPlanId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("ItineraryActivity");
+
+                    b.Navigation("TourPlan");
+                });
+
             modelBuilder.Entity("ExploreBangladesh360.DAL.Model.Destination", b =>
                 {
                     b.HasOne("ExploreBangladesh360.DAL.Model.DestinationCategory", "Category")
@@ -876,6 +1199,84 @@ namespace ExploreBangladesh360.DAL.Migrations
                     b.Navigation("GuideProfile");
                 });
 
+            modelBuilder.Entity("ExploreBangladesh360.DAL.Model.ItineraryActivity", b =>
+                {
+                    b.HasOne("ExploreBangladesh360.DAL.Model.Destination", "Destination")
+                        .WithMany()
+                        .HasForeignKey("DestinationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ExploreBangladesh360.DAL.Model.TourPlan", "TourPlan")
+                        .WithMany("ItineraryActivities")
+                        .HasForeignKey("TourPlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ExploreBangladesh360.DAL.Model.TransportRoute", "TransportRoute")
+                        .WithMany("ItineraryActivities")
+                        .HasForeignKey("TransportRouteId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Destination");
+
+                    b.Navigation("TourPlan");
+
+                    b.Navigation("TransportRoute");
+                });
+
+            modelBuilder.Entity("ExploreBangladesh360.DAL.Model.TourPlan", b =>
+                {
+                    b.HasOne("ExploreBangladesh360.DAL.Model.Destination", "Destination")
+                        .WithMany()
+                        .HasForeignKey("DestinationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ExploreBangladesh360.DAL.Model.District", "StartingDistrict")
+                        .WithMany()
+                        .HasForeignKey("StartingDistrictId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ExploreBangladesh360.DAL.Model.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Destination");
+
+                    b.Navigation("StartingDistrict");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("ExploreBangladesh360.DAL.Model.TransportRoute", b =>
+                {
+                    b.HasOne("ExploreBangladesh360.DAL.Model.Destination", "Destination")
+                        .WithMany()
+                        .HasForeignKey("DestinationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ExploreBangladesh360.DAL.Model.District", "FromDistrict")
+                        .WithMany()
+                        .HasForeignKey("FromDistrictId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ExploreBangladesh360.DAL.Model.District", "ToDistrict")
+                        .WithMany()
+                        .HasForeignKey("ToDistrictId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Destination");
+
+                    b.Navigation("FromDistrict");
+
+                    b.Navigation("ToDistrict");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -945,6 +1346,23 @@ namespace ExploreBangladesh360.DAL.Migrations
             modelBuilder.Entity("ExploreBangladesh360.DAL.Model.Division", b =>
                 {
                     b.Navigation("Districts");
+                });
+
+            modelBuilder.Entity("ExploreBangladesh360.DAL.Model.ItineraryActivity", b =>
+                {
+                    b.Navigation("BudgetItems");
+                });
+
+            modelBuilder.Entity("ExploreBangladesh360.DAL.Model.TourPlan", b =>
+                {
+                    b.Navigation("BudgetItems");
+
+                    b.Navigation("ItineraryActivities");
+                });
+
+            modelBuilder.Entity("ExploreBangladesh360.DAL.Model.TransportRoute", b =>
+                {
+                    b.Navigation("ItineraryActivities");
                 });
 #pragma warning restore 612, 618
         }

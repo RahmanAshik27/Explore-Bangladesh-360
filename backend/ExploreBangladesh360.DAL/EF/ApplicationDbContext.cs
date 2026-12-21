@@ -1,5 +1,4 @@
-﻿
-using ExploreBangladesh360.DAL.Model;
+﻿using ExploreBangladesh360.DAL.Model;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,7 +12,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
     }
 
-    // Existing models - Ashik's foundation
+    // Destination Discovery - Ashik
+
     public DbSet<Division> Divisions { get; set; }
 
     public DbSet<District> Districts { get; set; }
@@ -25,7 +25,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<DestinationMedia> DestinationMedia { get; set; }
 
 
-    // Tour Guide Marketplace - Adib's module
+    // Tour Guide Marketplace - Adib
 
     public DbSet<GuideProfile> GuideProfiles { get; set; }
 
@@ -38,6 +38,19 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<GuideLanguage> GuideLanguages { get; set; }
 
     public DbSet<GuideAvailability> GuideAvailabilities { get; set; }
+
+
+    // Smart Tour Planner - Mostafiz
+
+    public DbSet<TourPlan> TourPlans => Set<TourPlan>();
+
+    public DbSet<ItineraryActivity> ItineraryActivities
+        => Set<ItineraryActivity>();
+
+    public DbSet<TransportRoute> TransportRoutes
+        => Set<TransportRoute>();
+
+    public DbSet<BudgetItem> BudgetItems => Set<BudgetItem>();
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

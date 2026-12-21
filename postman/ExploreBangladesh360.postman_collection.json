@@ -1,8 +1,8 @@
 {
   "info": {
     "name": "Explore Bangladesh 360",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Explore Bangladesh 360 - Backend API collection (Authentication + Ashik's Destination Discovery module).\nSETUP: Run the API on http://localhost:5004 (or change baseUrl). Set touristEmail, touristPassword, adminEmail and adminPassword locally; never share or export populated credentials or JWTs. Login Tourist and Login Admin save separate bearer tokens. Only authorized testers should use Admin credentials. All ID variables start blank.\nORDER: On a fresh test database, run folders 01-04 in numbered order. In folder 05 run 01-19, then folder 06 requests 01-08 while Ahsan Manzil remains a draft, then 05 requests 20-21, then 06 requests 09-10. Do not blindly run the whole collection. QA create/update/delete requests change database data.\nEXISTING SHARED DATABASE: If Dhaka division/district, Historical Place, Ahsan Manzil or its cover already exists, do not recreate or unpublish them. Retrieve real IDs from the respective GET requests and set dhakaDivisionId, dhakaDistrictId, historicalCategoryId, ahsanManzilId and ahsanCoverMediaId locally. For existing sample records, creation may return 409 (already exists); skip fresh-only draft/creation tests on published records. Use disposable records for destructive tests; coordinate shared database changes with the team.\nTESTS: Numbered requests include expected HTTP status checks for a fresh test sequence. Create requests capture IDs only on successful creation. Login requests capture tokens only after successful login. For authentication input, keep the variable values local (not shared). The example.com video/panorama URLs are metadata-only QA fixtures, not real media files.\n"
+    "description": "Explore Bangladesh 360 - Backend API collection (Authentication + Destination Discovery and Smart Tour Planner modules).\nSETUP: Run the API on http://localhost:5004 (or change baseUrl). Set touristEmail, touristPassword, adminEmail and adminPassword locally; never share or export populated credentials or JWTs. Login Tourist and Login Admin save separate bearer tokens. Only authorized testers should use Admin credentials. All ID variables start blank.\nORDER: On a fresh test database, run folders 01-04 in numbered order. In folder 05 run 01-19, then folder 06 requests 01-08 while Ahsan Manzil remains a draft, then 05 requests 20-21, then 06 requests 09-10. Do not blindly run the whole collection. QA create/update/delete requests change database data.\nEXISTING SHARED DATABASE: If Dhaka division/district, Historical Place, Ahsan Manzil or its cover already exists, do not recreate or unpublish them. Retrieve real IDs from the respective GET requests and set dhakaDivisionId, dhakaDistrictId, historicalCategoryId, ahsanManzilId and ahsanCoverMediaId locally. For existing sample records, creation may return 409 (already exists); skip fresh-only draft/creation tests on published records. Use disposable records for destructive tests; coordinate shared database changes with the team.\nTESTS: Numbered requests include expected HTTP status checks for a fresh test sequence. Create requests capture IDs only on successful creation. Login requests capture tokens only after successful login. For authentication input, keep the variable values local (not shared). The example.com video/panorama URLs are metadata-only QA fixtures, not real media files.\n\n\nMOSTAFIZ - SMART TOUR PLANNER (folders 07-11): 118 total requests across 11 folders (72 existing + 46 new).\nSETUP: Select a local development environment; override baseUrl for your API (e.g., http://localhost:5005). Set touristEmail, touristPassword, adminEmail, adminPassword and separate secondTouristEmail/secondTouristPassword locally; never share values. Login Tourist and Admin. The second-tourist login saves its JWT in the selected environment as secondTouristToken; it does not overwrite the original token.\nSHARED DATABASE: Retrieve published Ahsan Manzil ID, Dhaka district ID, Dhaka division ID and Gazipur district ID with existing public GET requests. Set ahsanManzilId, dhakaDistrictId, dhakaDivisionId and gazipurDistrictId to actual local IDs. Use 09/00 only if Gazipur does not exist; if present, skip the create and use the existing ID. Avoid registering an existing email; choose unique test emails or reuse an authorized test account and skip registration.\nORDER: Run folders 07-11 in numbered order on a new test plan, following setup above. 07/01 sets future-relative dates and captures a new tourPlanId. Keep that main tour plan and activity; disposable test plans, activities and budget items use separate IDs. Route data and fare amounts are QA fixtures only, not verified real travel information; delete the created QA route as indicated in folder 09. The budget tests expect exactly the two created main expense items, plus the temporary over-budget item until deleted. Run each create once, then verify the status and all test assertions. Do not blindly run the entire collection against a shared database.\nFINAL EXPORT REVIEW: Missing or unsaved requests, methods, assertions and the malformed base URL in the submitted export were repaired; the corrected collection was checked statically, not re-executed against the API. No populated credentials or live tokens are included.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
@@ -10,41 +10,6 @@
       "item": [
         {
           "name": "01 - Register Tourist",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"fullName\": \"QA Tourist\",\n  \"email\": {{qaEmailJson}},\n  \"phoneNumber\": \"01700000000\",\n  \"password\": {{qaPasswordJson}},\n  \"confirmPassword\": {{qaPasswordJson}}\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/register",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "auth",
-                "register"
-              ]
-            },
-            "auth": {
-              "type": "noauth"
-            },
-            "description": "Expected status on a fresh test sequence: HTTP 200 or 201."
-          },
-          "response": [],
           "event": [
             {
               "listen": "prerequest",
@@ -70,22 +35,21 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "02 - Login Tourist",
+          ],
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "POST",
             "header": [
               {
                 "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
+                "value": "application/json"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": {{qaEmailJson}},\n  \"password\": {{qaPasswordJson}}\n}",
+              "raw": "{\n  \"fullName\": \"QA Tourist\",\n  \"email\": {{qaEmailJson}},\n  \"phoneNumber\": \"01700000000\",\n  \"password\": {{qaPasswordJson}},\n  \"confirmPassword\": {{qaPasswordJson}}\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -93,22 +57,22 @@
               }
             },
             "url": {
-              "raw": "{{baseUrl}}/api/auth/login",
+              "raw": "{{baseUrl}}/api/auth/register",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "auth",
-                "login"
+                "register"
               ]
             },
-            "auth": {
-              "type": "noauth"
-            },
-            "description": "Expected status on a fresh test sequence: HTTP 200. Set your own local credentials first. Successful login stores the JWT in the matching collection variable."
+            "description": "Expected status on a fresh test sequence: HTTP 200 or 201."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "02 - Login Tourist",
           "event": [
             {
               "listen": "prerequest",
@@ -144,11 +108,75 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": {{qaEmailJson}},\n  \"password\": {{qaPasswordJson}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200. Set your own local credentials first. Successful login stores the JWT in the matching collection variable."
+          },
+          "response": []
         },
         {
           "name": "03 - Duplicate Email Test",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const email = pm.variables.get(\"touristEmail\");",
+                  "const password = pm.variables.get(\"touristPassword\");",
+                  "if (!email || !password) { throw new Error(\"Set the required local email/password variables before sending.\"); }",
+                  "pm.variables.set(\"qaEmailJson\", JSON.stringify(String(email)));",
+                  "pm.variables.set(\"qaPasswordJson\", JSON.stringify(String(password)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400 or 409\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400, 409]);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "POST",
             "header": [
               {
@@ -177,12 +205,12 @@
                 "register"
               ]
             },
-            "auth": {
-              "type": "noauth"
-            },
             "description": "Expected status on a fresh test sequence: HTTP 400 or 409."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "04 - Wrong Password Test",
           "event": [
             {
               "listen": "prerequest",
@@ -190,7 +218,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "const email = pm.variables.get(\"touristEmail\");",
-                  "const password = pm.variables.get(\"touristPassword\");",
+                  "const password = pm.variables.get(\"wrongPassword\");",
                   "if (!email || !password) { throw new Error(\"Set the required local email/password variables before sending.\"); }",
                   "pm.variables.set(\"qaEmailJson\", JSON.stringify(String(email)));",
                   "pm.variables.set(\"qaPasswordJson\", JSON.stringify(String(password)));"
@@ -202,17 +230,17 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 400 or 409\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([400, 409]);",
+                  "pm.test(\"Expected HTTP 400 or 401\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400, 401]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "04 - Wrong Password Test",
+          ],
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "POST",
             "header": [
               {
@@ -241,41 +269,25 @@
                 "login"
               ]
             },
-            "auth": {
-              "type": "noauth"
-            },
             "description": "Expected status on a fresh test sequence: HTTP 400 or 401."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "05 - Get My Profile",
           "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const email = pm.variables.get(\"touristEmail\");",
-                  "const password = pm.variables.get(\"wrongPassword\");",
-                  "if (!email || !password) { throw new Error(\"Set the required local email/password variables before sending.\"); }",
-                  "pm.variables.set(\"qaEmailJson\", JSON.stringify(String(email)));",
-                  "pm.variables.set(\"qaPasswordJson\", JSON.stringify(String(password)));"
-                ]
-              }
-            },
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 400 or 401\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([400, 401]);",
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "05 - Get My Profile",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -302,23 +314,23 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 200."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "06 - Profile Without Token",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 200\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "pm.test(\"Expected HTTP 401\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([401]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "06 - Profile Without Token",
+          ],
           "request": {
             "auth": {
               "type": "noauth"
@@ -338,23 +350,23 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 401."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "07 - Admin Access Forbidden",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 401\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([401]);",
+                  "pm.test(\"Expected HTTP 403\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([403]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "07 - Admin Access Forbidden",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -381,58 +393,10 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 403."
           },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Expected HTTP 403\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([403]);",
-                  "});"
-                ]
-              }
-            }
-          ]
+          "response": []
         },
         {
           "name": "08 - Login Admin",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": {{qaEmailJson}},\n  \"password\": {{qaPasswordJson}}\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/login",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "auth",
-                "login"
-              ]
-            },
-            "auth": {
-              "type": "noauth"
-            },
-            "description": "Expected status on a fresh test sequence: HTTP 200. Set your own local credentials first. Successful login stores the JWT in the matching collection variable."
-          },
-          "response": [],
           "event": [
             {
               "listen": "prerequest",
@@ -468,10 +432,58 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": {{qaEmailJson}},\n  \"password\": {{qaPasswordJson}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200. Set your own local credentials first. Successful login stores the JWT in the matching collection variable."
+          },
+          "response": []
         },
         {
           "name": "09 - Admin Access Allowed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -498,20 +510,7 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 200."
           },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Expected HTTP 200\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
-                  "});"
-                ]
-              }
-            }
-          ]
+          "response": []
         }
       ]
     },
@@ -520,6 +519,26 @@
       "item": [
         {
           "name": "01 - Create Division",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const value = pm.response.json().id;",
+                  "    pm.test(\"Response contains id\", function () {",
+                  "        pm.expect(value).to.satisfy(v => Number.isInteger(v) && v > 0);",
+                  "    });",
+                  "    if (value !== undefined && value !== null && value !== \"\") pm.collectionVariables.set(\"divisionId\", String(value));",
+                  "}"
+                ]
+              }
+            }
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -560,49 +579,10 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 201."
           },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Expected HTTP 201\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([201]);",
-                  "});",
-                  "if (pm.response.code === 201) {",
-                  "    const value = pm.response.json().id;",
-                  "    pm.test(\"Response contains id\", function () {",
-                  "        pm.expect(value).to.satisfy(v => Number.isInteger(v) && v > 0);",
-                  "    });",
-                  "    if (value !== undefined && value !== null && value !== \"\") pm.collectionVariables.set(\"divisionId\", String(value));",
-                  "}"
-                ]
-              }
-            }
-          ]
+          "response": []
         },
         {
           "name": "02 - Get All Divisions",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/divisions",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "divisions"
-              ]
-            },
-            "auth": {
-              "type": "noauth"
-            },
-            "description": "Expected status on a fresh test sequence: HTTP 200."
-          },
-          "response": [],
           "event": [
             {
               "listen": "test",
@@ -615,11 +595,46 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/divisions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "divisions"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200."
+          },
+          "response": []
         },
         {
           "name": "03 - Get Division By ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -633,28 +648,25 @@
                 "{{divisionId}}"
               ]
             },
-            "auth": {
-              "type": "noauth"
-            },
             "description": "Expected status on a fresh test sequence: HTTP 200."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "04 - Update Division",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 200\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "04 - Update Division",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -696,7 +708,10 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 200 or 204. Use only the temporary QA record ID captured in the corresponding Create request; never use a real record ID."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "05 - Delete Division",
           "event": [
             {
               "listen": "test",
@@ -709,10 +724,7 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "05 - Delete Division",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -739,23 +751,30 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 200 or 204. Use only the temporary QA record ID captured in the corresponding Create request; never use a real record ID."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "06 - Create Dhaka Division",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
-                  "});"
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const value = pm.response.json().id;",
+                  "    pm.test(\"Response contains id\", function () {",
+                  "        pm.expect(value).to.satisfy(v => Number.isInteger(v) && v > 0);",
+                  "    });",
+                  "    if (value !== undefined && value !== null && value !== \"\") pm.collectionVariables.set(\"dhakaDivisionId\", String(value));",
+                  "}"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "06 - Create Dhaka Division",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -796,30 +815,23 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 201. Fresh database only. If this sample already exists, obtain its ID with a GET request instead of recreating or changing the shared published record."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "07 - Duplicate Division",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 201\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([201]);",
-                  "});",
-                  "if (pm.response.code === 201) {",
-                  "    const value = pm.response.json().id;",
-                  "    pm.test(\"Response contains id\", function () {",
-                  "        pm.expect(value).to.satisfy(v => Number.isInteger(v) && v > 0);",
-                  "    });",
-                  "    if (value !== undefined && value !== null && value !== \"\") pm.collectionVariables.set(\"dhakaDivisionId\", String(value));",
-                  "}"
+                  "pm.test(\"Expected HTTP 409\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([409]);",
+                  "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "07 - Duplicate Division",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -860,23 +872,23 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 409."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "08 - Create Without Token",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 409\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([409]);",
+                  "pm.test(\"Expected HTTP 401\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([401]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "08 - Create Without Token",
+          ],
           "request": {
             "auth": {
               "type": "noauth"
@@ -910,23 +922,23 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 401."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "09 - Tourist Create Forbidden",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 401\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([401]);",
+                  "pm.test(\"Expected HTTP 403\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([403]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "09 - Tourist Create Forbidden",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -967,23 +979,23 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 403."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "10 - Invalid Division",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 403\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([403]);",
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "10 - Invalid Division",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -1024,20 +1036,7 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 400."
           },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Expected HTTP 400\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([400]);",
-                  "});"
-                ]
-              }
-            }
-          ]
+          "response": []
         }
       ]
     },
@@ -1046,6 +1045,26 @@
       "item": [
         {
           "name": "01 - Create District",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const value = pm.response.json().id;",
+                  "    pm.test(\"Response contains id\", function () {",
+                  "        pm.expect(value).to.satisfy(v => Number.isInteger(v) && v > 0);",
+                  "    });",
+                  "    if (value !== undefined && value !== null && value !== \"\") pm.collectionVariables.set(\"districtId\", String(value));",
+                  "}"
+                ]
+              }
+            }
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -1086,49 +1105,10 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 201."
           },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Expected HTTP 201\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([201]);",
-                  "});",
-                  "if (pm.response.code === 201) {",
-                  "    const value = pm.response.json().id;",
-                  "    pm.test(\"Response contains id\", function () {",
-                  "        pm.expect(value).to.satisfy(v => Number.isInteger(v) && v > 0);",
-                  "    });",
-                  "    if (value !== undefined && value !== null && value !== \"\") pm.collectionVariables.set(\"districtId\", String(value));",
-                  "}"
-                ]
-              }
-            }
-          ]
+          "response": []
         },
         {
           "name": "02 - Get All Districts",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/districts",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "districts"
-              ]
-            },
-            "auth": {
-              "type": "noauth"
-            },
-            "description": "Expected status on a fresh test sequence: HTTP 200."
-          },
-          "response": [],
           "event": [
             {
               "listen": "test",
@@ -1141,11 +1121,46 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/districts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "districts"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200."
+          },
+          "response": []
         },
         {
           "name": "03 - Get District By ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -1159,12 +1174,12 @@
                 "{{districtId}}"
               ]
             },
-            "auth": {
-              "type": "noauth"
-            },
             "description": "Expected status on a fresh test sequence: HTTP 200."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "04 - Get Districts By Division",
           "event": [
             {
               "listen": "test",
@@ -1177,11 +1192,11 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "04 - Get Districts By Division",
+          ],
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -1200,28 +1215,25 @@
                 }
               ]
             },
-            "auth": {
-              "type": "noauth"
-            },
             "description": "Expected status on a fresh test sequence: HTTP 200."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "05 - Update District",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 200\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "05 - Update District",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -1263,7 +1275,10 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 200 or 204. Use only the temporary QA record ID captured in the corresponding Create request; never use a real record ID."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "06 - Delete District",
           "event": [
             {
               "listen": "test",
@@ -1276,10 +1291,7 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "06 - Delete District",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -1306,23 +1318,30 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 200 or 204. Use only the temporary QA record ID captured in the corresponding Create request; never use a real record ID."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "07 - Create Dhaka District",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
-                  "});"
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const value = pm.response.json().id;",
+                  "    pm.test(\"Response contains id\", function () {",
+                  "        pm.expect(value).to.satisfy(v => Number.isInteger(v) && v > 0);",
+                  "    });",
+                  "    if (value !== undefined && value !== null && value !== \"\") pm.collectionVariables.set(\"dhakaDistrictId\", String(value));",
+                  "}"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "07 - Create Dhaka District",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -1363,30 +1382,23 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 201. Fresh database only. If this sample already exists, obtain its ID with a GET request instead of recreating or changing the shared published record."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "08 - Duplicate District",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 201\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([201]);",
-                  "});",
-                  "if (pm.response.code === 201) {",
-                  "    const value = pm.response.json().id;",
-                  "    pm.test(\"Response contains id\", function () {",
-                  "        pm.expect(value).to.satisfy(v => Number.isInteger(v) && v > 0);",
-                  "    });",
-                  "    if (value !== undefined && value !== null && value !== \"\") pm.collectionVariables.set(\"dhakaDistrictId\", String(value));",
-                  "}"
+                  "pm.test(\"Expected HTTP 409\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([409]);",
+                  "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "08 - Duplicate District",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -1427,23 +1439,23 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 409."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "09 - Invalid Division ID",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 409\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([409]);",
+                  "pm.test(\"Expected HTTP 400 or 404\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400, 404]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "09 - Invalid Division ID",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -1484,23 +1496,23 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 400 or 404. The referenced QA parent ID must have been deleted in the preceding folder."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "10 - Tourist Create Forbidden",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 400 or 404\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([400, 404]);",
+                  "pm.test(\"Expected HTTP 403\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([403]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "10 - Tourist Create Forbidden",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -1541,20 +1553,7 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 403."
           },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Expected HTTP 403\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([403]);",
-                  "});"
-                ]
-              }
-            }
-          ]
+          "response": []
         }
       ]
     },
@@ -1563,6 +1562,26 @@
       "item": [
         {
           "name": "01 - Create Category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const value = pm.response.json().id;",
+                  "    pm.test(\"Response contains id\", function () {",
+                  "        pm.expect(value).to.satisfy(v => Number.isInteger(v) && v > 0);",
+                  "    });",
+                  "    if (value !== undefined && value !== null && value !== \"\") pm.collectionVariables.set(\"categoryId\", String(value));",
+                  "}"
+                ]
+              }
+            }
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -1603,49 +1622,10 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 201."
           },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Expected HTTP 201\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([201]);",
-                  "});",
-                  "if (pm.response.code === 201) {",
-                  "    const value = pm.response.json().id;",
-                  "    pm.test(\"Response contains id\", function () {",
-                  "        pm.expect(value).to.satisfy(v => Number.isInteger(v) && v > 0);",
-                  "    });",
-                  "    if (value !== undefined && value !== null && value !== \"\") pm.collectionVariables.set(\"categoryId\", String(value));",
-                  "}"
-                ]
-              }
-            }
-          ]
+          "response": []
         },
         {
           "name": "02 - Get Active Categories",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/destination-categories",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "destination-categories"
-              ]
-            },
-            "auth": {
-              "type": "noauth"
-            },
-            "description": "Expected status on a fresh test sequence: HTTP 200."
-          },
-          "response": [],
           "event": [
             {
               "listen": "test",
@@ -1658,11 +1638,46 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/destination-categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "destination-categories"
+              ]
+            },
+            "description": "Expected status on a fresh test sequence: HTTP 200."
+          },
+          "response": []
         },
         {
           "name": "03 - Get Category By ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -1676,12 +1691,12 @@
                 "{{categoryId}}"
               ]
             },
-            "auth": {
-              "type": "noauth"
-            },
             "description": "Expected status on a fresh test sequence: HTTP 200."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "04 - Get All Categories Admin",
           "event": [
             {
               "listen": "test",
@@ -1694,10 +1709,7 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "04 - Get All Categories Admin",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -1724,23 +1736,23 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 200."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "05 - Update Category To Inactive",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 200\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "05 - Update Category To Inactive",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -1782,24 +1794,27 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 200 or 204. Use only the temporary QA record ID captured in the corresponding Create request; never use a real record ID."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "06 - Inactive Category Public Access",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "pm.test(\"Expected HTTP 404\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([404]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "06 - Inactive Category Public Access",
+          ],
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -1813,28 +1828,25 @@
                 "{{categoryId}}"
               ]
             },
-            "auth": {
-              "type": "noauth"
-            },
             "description": "Expected status on a fresh test sequence: HTTP 404."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "07 - Get Inactive Category Admin",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 404\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([404]);",
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "07 - Get Inactive Category Admin",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -1862,23 +1874,23 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 200."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "08 - Delete Category",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 200\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "08 - Delete Category",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -1905,23 +1917,30 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 200 or 204. Use only the temporary QA record ID captured in the corresponding Create request; never use a real record ID."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "09 - Create Historical Category",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
-                  "});"
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const value = pm.response.json().id;",
+                  "    pm.test(\"Response contains id\", function () {",
+                  "        pm.expect(value).to.satisfy(v => Number.isInteger(v) && v > 0);",
+                  "    });",
+                  "    if (value !== undefined && value !== null && value !== \"\") pm.collectionVariables.set(\"historicalCategoryId\", String(value));",
+                  "}"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "09 - Create Historical Category",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -1962,30 +1981,23 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 201. Fresh database only. If this sample already exists, obtain its ID with a GET request instead of recreating or changing the shared published record."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "10 - Duplicate Category",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 201\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([201]);",
-                  "});",
-                  "if (pm.response.code === 201) {",
-                  "    const value = pm.response.json().id;",
-                  "    pm.test(\"Response contains id\", function () {",
-                  "        pm.expect(value).to.satisfy(v => Number.isInteger(v) && v > 0);",
-                  "    });",
-                  "    if (value !== undefined && value !== null && value !== \"\") pm.collectionVariables.set(\"historicalCategoryId\", String(value));",
-                  "}"
+                  "pm.test(\"Expected HTTP 409\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([409]);",
+                  "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "10 - Duplicate Category",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -2026,23 +2038,23 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 409."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "11 - Tourist Admin Category Forbidden",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 409\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([409]);",
+                  "pm.test(\"Expected HTTP 403\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([403]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "11 - Tourist Admin Category Forbidden",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -2069,23 +2081,23 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 403."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "12 - Invalid Category",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 403\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([403]);",
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "12 - Invalid Category",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -2126,20 +2138,7 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 400."
           },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Expected HTTP 400\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([400]);",
-                  "});"
-                ]
-              }
-            }
-          ]
+          "response": []
         }
       ]
     },
@@ -2148,6 +2147,26 @@
       "item": [
         {
           "name": "01 - Create Destination",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const value = pm.response.json().id;",
+                  "    pm.test(\"Response contains id\", function () {",
+                  "        pm.expect(value).to.satisfy(v => Number.isInteger(v) && v > 0);",
+                  "    });",
+                  "    if (value !== undefined && value !== null && value !== \"\") pm.collectionVariables.set(\"destinationId\", String(value));",
+                  "}"
+                ]
+              }
+            }
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -2188,30 +2207,23 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 201."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "02 - Get Destination Admin",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 201\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([201]);",
-                  "});",
-                  "if (pm.response.code === 201) {",
-                  "    const value = pm.response.json().id;",
-                  "    pm.test(\"Response contains id\", function () {",
-                  "        pm.expect(value).to.satisfy(v => Number.isInteger(v) && v > 0);",
-                  "    });",
-                  "    if (value !== undefined && value !== null && value !== \"\") pm.collectionVariables.set(\"destinationId\", String(value));",
-                  "}"
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "02 - Get Destination Admin",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -2239,24 +2251,27 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 200."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "03 - Unpublished Destination Public Access",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 200\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "pm.test(\"Expected HTTP 404\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([404]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "03 - Unpublished Destination Public Access",
+          ],
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -2270,28 +2285,25 @@
                 "{{destinationId}}"
               ]
             },
-            "auth": {
-              "type": "noauth"
-            },
             "description": "Expected status on a fresh test sequence: HTTP 404."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "04 - Get All Destinations Admin",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 404\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([404]);",
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "04 - Get All Destinations Admin",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -2328,23 +2340,23 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 200."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "05 - Publish Destination",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 200\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "05 - Publish Destination",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -2372,24 +2384,27 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 200 or 204."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "06 - Get Published Destination",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "06 - Get Published Destination",
+          ],
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -2403,57 +2418,12 @@
                 "{{destinationId}}"
               ]
             },
-            "auth": {
-              "type": "noauth"
-            },
             "description": "Expected status on a fresh test sequence: HTTP 200."
           },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Expected HTTP 200\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
-                  "});"
-                ]
-              }
-            }
-          ]
+          "response": []
         },
         {
           "name": "07 - Get All Published Destinations",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/destinations?page=1&pageSize=10",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "destinations"
-              ],
-              "query": [
-                {
-                  "key": "page",
-                  "value": "1"
-                },
-                {
-                  "key": "pageSize",
-                  "value": "10"
-                }
-              ]
-            },
-            "auth": {
-              "type": "noauth"
-            },
-            "description": "Expected status on a fresh test sequence: HTTP 200."
-          },
-          "response": [],
           "event": [
             {
               "listen": "test",
@@ -2466,11 +2436,37 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/destinations",
+            "description": "Expected status on a fresh test sequence: HTTP 200."
+          },
+          "response": []
         },
         {
           "name": "08 - Search Destinations",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -2489,12 +2485,12 @@
                 }
               ]
             },
-            "auth": {
-              "type": "noauth"
-            },
             "description": "Expected status on a fresh test sequence: HTTP 200."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "09 - Filter By Location And Category",
           "event": [
             {
               "listen": "test",
@@ -2507,11 +2503,11 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "09 - Filter By Location And Category",
+          ],
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -2538,12 +2534,12 @@
                 }
               ]
             },
-            "auth": {
-              "type": "noauth"
-            },
             "description": "Expected status on a fresh test sequence: HTTP 200."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "10 - Get Featured Destinations",
           "event": [
             {
               "listen": "test",
@@ -2556,11 +2552,11 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "10 - Get Featured Destinations",
+          ],
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -2579,12 +2575,12 @@
                 }
               ]
             },
-            "auth": {
-              "type": "noauth"
-            },
             "description": "Expected status on a fresh test sequence: HTTP 200."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "11 - Get Hidden Gems",
           "event": [
             {
               "listen": "test",
@@ -2597,11 +2593,11 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "11 - Get Hidden Gems",
+          ],
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -2620,28 +2616,25 @@
                 }
               ]
             },
-            "auth": {
-              "type": "noauth"
-            },
             "description": "Expected status on a fresh test sequence: HTTP 200."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "12 - Update Destination",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 200\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "12 - Update Destination",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -2683,23 +2676,23 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 200 or 204. Use only the temporary QA record ID captured in the corresponding Create request; never use a real record ID."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "13 - Duplicate Destination",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "pm.test(\"Expected HTTP 409\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([409]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "13 - Duplicate Destination",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -2740,24 +2733,27 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 409."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "14 - Invalid Pagination",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 409\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([409]);",
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "14 - Invalid Pagination",
+          ],
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -2780,28 +2776,25 @@
                 }
               ]
             },
-            "auth": {
-              "type": "noauth"
-            },
             "description": "Expected status on a fresh test sequence: HTTP 400."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "15 - Unpublish Destination",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 400\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([400]);",
+                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "15 - Unpublish Destination",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -2829,7 +2822,10 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 200 or 204. Use only the temporary QA record ID captured in the corresponding Create request; never use a real record ID."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "16 - Delete Destination",
           "event": [
             {
               "listen": "test",
@@ -2842,10 +2838,7 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "16 - Delete Destination",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -2872,23 +2865,23 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 200 or 204. Use only the temporary QA record ID captured in the corresponding Create request; never use a real record ID."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "17 - Invalid District",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "pm.test(\"Expected HTTP 400 or 404\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400, 404]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "17 - Invalid District",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -2929,23 +2922,23 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 400 or 404. The referenced QA parent ID must have been deleted in the preceding folder."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "18 - Tourist Create Forbidden",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 400 or 404\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([400, 404]);",
+                  "pm.test(\"Expected HTTP 403\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([403]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "18 - Tourist Create Forbidden",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -2986,23 +2979,30 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 403."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "19 - Create Ahsan Manzil",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 403\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([403]);",
-                  "});"
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const value = pm.response.json().id;",
+                  "    pm.test(\"Response contains id\", function () {",
+                  "        pm.expect(value).to.satisfy(v => Number.isInteger(v) && v > 0);",
+                  "    });",
+                  "    if (value !== undefined && value !== null && value !== \"\") pm.collectionVariables.set(\"ahsanManzilId\", String(value));",
+                  "}"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "19 - Create Ahsan Manzil",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -3043,30 +3043,23 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 201. Fresh database only. If this sample already exists, obtain its ID with a GET request instead of recreating or changing the shared published record."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "20 - Publish Ahsan Manzil",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 201\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([201]);",
-                  "});",
-                  "if (pm.response.code === 201) {",
-                  "    const value = pm.response.json().id;",
-                  "    pm.test(\"Response contains id\", function () {",
-                  "        pm.expect(value).to.satisfy(v => Number.isInteger(v) && v > 0);",
-                  "    });",
-                  "    if (value !== undefined && value !== null && value !== \"\") pm.collectionVariables.set(\"ahsanManzilId\", String(value));",
-                  "}"
+                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "20 - Publish Ahsan Manzil",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -3094,28 +3087,31 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 200 or 204. Fresh database only. If this sample already exists, obtain its ID with a GET request instead of recreating or changing the shared published record."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "21 - Get Published Ahsan Manzil",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "21 - Get Published Ahsan Manzil",
+          ],
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/destinations?search=Ahsan%20Manzil",
+              "raw": "{{baseUrl}}/api/destinations?search=Ahsan Manzil",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -3130,25 +3126,9 @@
                 }
               ]
             },
-            "auth": {
-              "type": "noauth"
-            },
             "description": "Expected status on a fresh test sequence: HTTP 200."
           },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Expected HTTP 200\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
-                  "});"
-                ]
-              }
-            }
-          ]
+          "response": []
         }
       ]
     },
@@ -3157,6 +3137,26 @@
       "item": [
         {
           "name": "01 - Create Cover Image",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const value = pm.response.json().id;",
+                  "    pm.test(\"Response contains id\", function () {",
+                  "        pm.expect(value).to.satisfy(v => Number.isInteger(v) && v > 0);",
+                  "    });",
+                  "    if (value !== undefined && value !== null && value !== \"\") pm.collectionVariables.set(\"ahsanCoverMediaId\", String(value));",
+                  "}"
+                ]
+              }
+            }
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -3199,30 +3199,23 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 201. Fresh database only. If this sample already exists, obtain its ID with a GET request instead of recreating or changing the shared published record."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "02 - Get All Media Admin",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 201\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([201]);",
-                  "});",
-                  "if (pm.response.code === 201) {",
-                  "    const value = pm.response.json().id;",
-                  "    pm.test(\"Response contains id\", function () {",
-                  "        pm.expect(value).to.satisfy(v => Number.isInteger(v) && v > 0);",
-                  "    });",
-                  "    if (value !== undefined && value !== null && value !== \"\") pm.collectionVariables.set(\"ahsanCoverMediaId\", String(value));",
-                  "}"
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "02 - Get All Media Admin",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -3251,24 +3244,27 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 200."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "03 - Get Unpublished Destination Media",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 200\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "pm.test(\"Expected HTTP 404\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([404]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "03 - Get Unpublished Destination Media",
+          ],
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -3283,28 +3279,25 @@
                 "media"
               ]
             },
-            "auth": {
-              "type": "noauth"
-            },
             "description": "Expected status on a fresh test sequence: HTTP 404. Fresh database only. If this sample already exists, obtain its ID with a GET request instead of recreating or changing the shared published record. Run before publishing Ahsan Manzil; skip on an already-published shared sample."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "04 - Duplicate Cover Image",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 404\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([404]);",
+                  "pm.test(\"Expected HTTP 409\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([409]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "04 - Duplicate Cover Image",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -3347,23 +3340,30 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 409."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "05 - Create QA Panorama Media",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 409\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([409]);",
-                  "});"
+                  "pm.test(\"Expected HTTP 201\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const value = pm.response.json().id;",
+                  "    pm.test(\"Response contains id\", function () {",
+                  "        pm.expect(value).to.satisfy(v => Number.isInteger(v) && v > 0);",
+                  "    });",
+                  "    if (value !== undefined && value !== null && value !== \"\") pm.collectionVariables.set(\"qaMediaId\", String(value));",
+                  "}"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "05 - Create QA Panorama Media",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -3406,30 +3406,23 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 201. example.com URL is for metadata validation only."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "06 - Update QA Media",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 201\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([201]);",
-                  "});",
-                  "if (pm.response.code === 201) {",
-                  "    const value = pm.response.json().id;",
-                  "    pm.test(\"Response contains id\", function () {",
-                  "        pm.expect(value).to.satisfy(v => Number.isInteger(v) && v > 0);",
-                  "    });",
-                  "    if (value !== undefined && value !== null && value !== \"\") pm.collectionVariables.set(\"qaMediaId\", String(value));",
-                  "}"
+                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "06 - Update QA Media",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -3473,23 +3466,23 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 200 or 204. Use only the temporary QA record ID captured in the corresponding Create request; never use a real record ID. example.com URL is for metadata validation only."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "07 - Invalid Video Cover",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "pm.test(\"Expected HTTP 400\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "07 - Invalid Video Cover",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -3533,23 +3526,23 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 400. Use only the temporary QA record ID captured in the corresponding Create request; never use a real record ID. example.com URL is for metadata validation only."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "08 - Delete QA Media",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 400\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([400]);",
+                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "08 - Delete QA Media",
+          ],
           "request": {
             "auth": {
               "type": "bearer",
@@ -3578,24 +3571,27 @@
             },
             "description": "Expected status on a fresh test sequence: HTTP 200 or 204. Use only the temporary QA record ID captured in the corresponding Create request; never use a real record ID."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "09 - Get Published Destination Media",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 200 or 204\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "pm.test(\"Expected HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
                   "});"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "09 - Get Published Destination Media",
+          ],
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -3610,12 +3606,12 @@
                 "media"
               ]
             },
-            "auth": {
-              "type": "noauth"
-            },
             "description": "Expected status on a fresh test sequence: HTTP 200."
           },
-          "response": [],
+          "response": []
+        },
+        {
+          "name": "10 - Get Cover Media By ID",
           "event": [
             {
               "listen": "test",
@@ -3628,11 +3624,11 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "10 - Get Cover Media By ID",
+          ],
           "request": {
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -3648,10 +3644,1242 @@
                 "{{ahsanCoverMediaId}}"
               ]
             },
+            "description": "Expected status on a fresh test sequence: HTTP 200."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "07 - Tour Plan Management",
+      "item": [
+        {
+          "name": "01 - Create Tour Plan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Tour plan created successfully\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    if (Number.isInteger(data.id)) {",
+                  "        pm.collectionVariables.set(\"tourPlanId\", data.id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const start = new Date();",
+                  "start.setUTCDate(start.getUTCDate() + 7);",
+                  "const end = new Date(start);",
+                  "end.setUTCDate(end.getUTCDate() + 2);",
+                  "const temporaryEnd = new Date(start);",
+                  "temporaryEnd.setUTCDate(temporaryEnd.getUTCDate() + 1);",
+                  "pm.collectionVariables.set(\"tourStartDate\", start.toISOString().slice(0, 10));",
+                  "pm.collectionVariables.set(\"tourEndDate\", end.toISOString().slice(0, 10));",
+                  "pm.collectionVariables.set(\"temporaryTourEndDate\", temporaryEnd.toISOString().slice(0, 10));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"destinationId\": {{ahsanManzilId}},\r\n  \"startingDistrictId\": {{dhakaDistrictId}},\r\n  \"title\": \"Ahsan Manzil Family Tour\",\r\n  \"description\": \"A three-day historical tour in Old Dhaka.\",\r\n  \"startDate\": \"{{tourStartDate}}\",\r\n  \"endDate\": \"{{tourEndDate}}\",\r\n  \"travelerCount\": 2,\r\n  \"budgetLimit\": 10000,\r\n  \"travelStyle\": 2,\r\n  \"preferredTransport\": 1\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tourplans",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tourplans"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "02 - Get My Tour Plans",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Tour plans retrieved successfully\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains tour plans\", function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.items).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/tourplans/me?page=1&pageSize=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tourplans",
+                "me"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "03 - Get Tour Plan By ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Tour plan retrieved successfully\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Correct tour plan returned\", function () {",
+                  "    const data = pm.response.json();",
+                  "    const id = Number(pm.collectionVariables.get(\"tourPlanId\"));",
+                  "",
+                  "    pm.expect(data.id).to.eql(id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/tourplans/{{tourPlanId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tourplans",
+                "{{tourPlanId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "04 - Update Tour Plan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Tour plan updated successfully\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Updated values are correct\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.title).to.eql(\"Ahsan Manzil Family Tour - Updated\");",
+                  "    pm.expect(data.travelerCount).to.eql(3);",
+                  "    pm.expect(data.budgetLimit).to.eql(15000);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"destinationId\": {{ahsanManzilId}},\r\n  \"startingDistrictId\": {{dhakaDistrictId}},\r\n  \"title\": \"Ahsan Manzil Family Tour - Updated\",\r\n  \"description\": \"An updated three-day historical family tour.\",\r\n  \"startDate\": \"{{tourStartDate}}\",\r\n  \"endDate\": \"{{tourEndDate}}\",\r\n  \"travelerCount\": 3,\r\n  \"budgetLimit\": 15000,\r\n  \"travelStyle\": 2,\r\n  \"preferredTransport\": 1\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tourplans/{{tourPlanId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tourplans",
+                "{{tourPlanId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "05 - Change Tour Plan Status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Tour plan status updated successfully\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Tour plan is now planned\", function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.status).to.eql(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"status\": 2\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tourplans/{{tourPlanId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tourplans",
+                "{{tourPlanId}}",
+                "status"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "06 - Invalid Status Transition",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Invalid status transition rejected\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"status\": 1\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tourplans/{{tourPlanId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tourplans",
+                "{{tourPlanId}}",
+                "status"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "07 - Invalid Tour Plan Date",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Invalid tour date rejected\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"destinationId\": {{ahsanManzilId}},\r\n  \"startingDistrictId\": {{dhakaDistrictId}},\r\n  \"title\": \"Invalid Date Test\",\r\n  \"description\": \"Testing date validation.\",\r\n  \"startDate\": \"{{tourEndDate}}\",\r\n  \"endDate\": \"{{tourStartDate}}\",\r\n  \"travelerCount\": 2,\r\n  \"budgetLimit\": 10000,\r\n  \"travelStyle\": 2,\r\n  \"preferredTransport\": 1\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tourplans",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tourplans"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "08 - Tour Plan Without Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Unauthenticated access rejected\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/tourplans/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tourplans",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "09 - Create Temporary Tour Plan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Temporary tour plan created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    if (Number.isInteger(data.id) &&",
+                  "        data.id !== Number(pm.collectionVariables.get(\"tourPlanId\"))) {",
+                  "        pm.collectionVariables.set(\"deleteTourPlanId\", data.id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"destinationId\": {{ahsanManzilId}},\r\n  \"startingDistrictId\": {{dhakaDistrictId}},\r\n  \"title\": \"Temporary Tour Plan - Delete Test\",\r\n  \"description\": \"Created only for delete testing.\",\r\n  \"startDate\": \"{{tourStartDate}}\",\r\n  \"endDate\": \"{{temporaryTourEndDate}}\",\r\n  \"travelerCount\": 1,\r\n  \"budgetLimit\": 5000,\r\n  \"travelStyle\": 1,\r\n  \"preferredTransport\": 1\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tourplans",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tourplans"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "10 - Delete Temporary Tour Plan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Tour plan deleted successfully\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const temporaryId = pm.collectionVariables.get(\"deleteTourPlanId\");",
+                  "const mainId = pm.collectionVariables.get(\"tourPlanId\");",
+                  "",
+                  "if (!temporaryId || !mainId || Number(temporaryId) === Number(mainId)) {",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/tourplans/{{deleteTourPlanId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tourplans",
+                "{{deleteTourPlanId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "11 - Get Deleted Tour Plan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Deleted tour plan not found\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/tourplans/{{deleteTourPlanId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tourplans",
+                "{{deleteTourPlanId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "08 - Itinerary Management",
+      "item": [
+        {
+          "name": "01 - Create Itinerary Activity",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Itinerary activity created successfully\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    if (Number.isInteger(data.id)) {",
+                  "        pm.collectionVariables.set(\"activityId\", data.id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"dayNumber\": 1,\r\n  \"destinationId\": {{ahsanManzilId}},\r\n  \"title\": \"Visit Ahsan Manzil\",\r\n  \"description\": \"Explore the historical palace and museum.\",\r\n  \"activityType\": 1,\r\n  \"location\": \"Old Dhaka\",\r\n  \"startTime\": \"10:00:00\",\r\n  \"endTime\": \"12:00:00\",\r\n  \"transportRouteId\": null,\r\n  \"sortOrder\": 1,\r\n  \"notes\": \"Arrive before the scheduled visiting time.\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tourplans/{{tourPlanId}}/activities",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tourplans",
+                "{{tourPlanId}}",
+                "activities"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "02 - Get All Itinerary Activities",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Itinerary activities retrieved successfully\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Created activity exists\", function () {",
+                  "    const data = pm.response.json();",
+                  "    const id = Number(pm.collectionVariables.get(\"activityId\"));",
+                  "",
+                  "    pm.expect(data).to.be.an(\"array\");",
+                  "    pm.expect(data.some(a => a.id === id)).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/tourplans/{{tourPlanId}}/activities",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tourplans",
+                "{{tourPlanId}}",
+                "activities"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "03 - Update Itinerary Activity",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Itinerary activity updated successfully\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Updated activity is correct\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.title).to.eql(\"Explore Ahsan Manzil Museum\");",
+                  "    pm.expect(data.isCompleted).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"dayNumber\": 1,\r\n  \"destinationId\": {{ahsanManzilId}},\r\n  \"title\": \"Explore Ahsan Manzil Museum\",\r\n  \"description\": \"Visit the palace and explore museum collections.\",\r\n  \"activityType\": 1,\r\n  \"location\": \"Old Dhaka\",\r\n  \"startTime\": \"10:30:00\",\r\n  \"endTime\": \"13:00:00\",\r\n  \"transportRouteId\": null,\r\n  \"sortOrder\": 1,\r\n  \"notes\": \"Updated visiting schedule.\",\r\n  \"isCompleted\": false\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/itinerary/{{activityId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "itinerary",
+                "{{activityId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "04 - Mark Activity Completed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Activity completion updated successfully\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Activity marked as completed\", function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.isCompleted).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"isCompleted\": true\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/itinerary/{{activityId}}/complete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "itinerary",
+                "{{activityId}}",
+                "complete"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "05 - Invalid Activity Day",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Invalid activity day rejected\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"dayNumber\": 4,\r\n  \"destinationId\": {{ahsanManzilId}},\r\n  \"title\": \"Invalid Day Test\",\r\n  \"description\": \"Testing itinerary day validation.\",\r\n  \"activityType\": 1,\r\n  \"location\": \"Old Dhaka\",\r\n  \"startTime\": \"10:00:00\",\r\n  \"endTime\": \"12:00:00\",\r\n  \"transportRouteId\": null,\r\n  \"sortOrder\": 1\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tourplans/{{tourPlanId}}/activities",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tourplans",
+                "{{tourPlanId}}",
+                "activities"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "06 - Create Temporary Activity",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Temporary activity created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    if (Number.isInteger(data.id) &&",
+                  "        data.id !== Number(pm.collectionVariables.get(\"activityId\"))) {",
+                  "        pm.collectionVariables.set(\"deleteActivityId\", data.id);",
+                  "    }",
+                  "}",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"dayNumber\": 2,\r\n  \"destinationId\": {{ahsanManzilId}},\r\n  \"title\": \"Temporary Activity - Delete Test\",\r\n  \"description\": \"Created only for delete testing.\",\r\n  \"activityType\": 7,\r\n  \"location\": \"Old Dhaka\",\r\n  \"startTime\": \"14:00:00\",\r\n  \"endTime\": \"15:00:00\",\r\n  \"transportRouteId\": null,\r\n  \"sortOrder\": 1\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tourplans/{{tourPlanId}}/activities",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tourplans",
+                "{{tourPlanId}}",
+                "activities"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "07 - Delete Temporary Activity",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const temporaryId = pm.collectionVariables.get(\"deleteActivityId\");",
+                  "const mainId = pm.collectionVariables.get(\"activityId\");",
+                  "",
+                  "if (!temporaryId || !mainId || Number(temporaryId) === Number(mainId)) {",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Temporary activity deleted successfully\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/itinerary/{{deleteActivityId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "itinerary",
+                "{{deleteActivityId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "08 - Verify Activity Deletion",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Activities retrieved successfully\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Temporary activity removed and main activity preserved\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    const deletedId = Number(pm.collectionVariables.get(\"deleteActivityId\"));",
+                  "    const mainId = Number(pm.collectionVariables.get(\"activityId\"));",
+                  "",
+                  "    pm.expect(data.some(a => a.id === deletedId)).to.eql(false);",
+                  "    pm.expect(data.some(a => a.id === mainId)).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/tourplans/{{tourPlanId}}/activities",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tourplans",
+                "{{tourPlanId}}",
+                "activities"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "09 - Transport Route Management",
+      "item": [
+        {
+          "name": "00 - Create Gazipur District",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Gazipur district created successfully\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    if (Number.isInteger(data.id)) {",
+                  "        pm.collectionVariables.set(\"gazipurDistrictId\", data.id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"divisionId\": {{dhakaDivisionId}},\r\n  \"name\": \"Gazipur\",\r\n  \"nameBn\": \"গাজীপুর\",\r\n  \"description\": \"Gazipur District, Bangladesh.\",\r\n  \"coverImageUrl\": null\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/districts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "districts"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "01 - Create Transport Route",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Transport route created successfully\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    if (Number.isInteger(data.id)) {",
+                  "        pm.collectionVariables.set(\"transportRouteId\", data.id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"fromDistrictId\": {{gazipurDistrictId}},\r\n  \"toDistrictId\": {{dhakaDistrictId}},\r\n  \"destinationId\": {{ahsanManzilId}},\r\n  \"departurePoint\": \"Gazipur\",\r\n  \"arrivalPoint\": \"Old Dhaka\",\r\n  \"transportType\": 1,\r\n  \"operatorName\": \"QA Test Bus Service\",\r\n  \"serviceClass\": \"Non-AC\",\r\n  \"distanceKm\": 45,\r\n  \"estimatedDurationMinutes\": 90,\r\n  \"minFare\": 100,\r\n  \"maxFare\": 200,\r\n  \"fareBasis\": 1,\r\n  \"scheduleNotes\": \"Sample route for development testing.\",\r\n  \"bookingUrl\": null,\r\n  \"sourceUrl\": null,\r\n  \"lastVerifiedAt\": null,\r\n  \"isActive\": true\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/transportroutes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "transportroutes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "02 - Get All Transport Routes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Transport routes retrieved successfully\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Created transport route exists\", function () {",
+                  "    const data = pm.response.json();",
+                  "    const id = Number(pm.collectionVariables.get(\"transportRouteId\"));",
+                  "",
+                  "    pm.expect(data.items).to.be.an(\"array\");",
+                  "    pm.expect(data.items.some(r => r.id === id)).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/transportroutes?page=1&pageSize=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "transportroutes"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "03 - Get Transport Route By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
             "auth": {
               "type": "noauth"
             },
-            "description": "Expected status on a fresh test sequence: HTTP 200."
+            "url": "{{baseUrl}}/api/transportroutes/{{transportRouteId}}"
           },
           "response": [],
           "event": [
@@ -3660,8 +4888,1213 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected HTTP 200\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "pm.test(\"Transport route retrieved successfully\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Correct transport route returned\", function () {",
+                  "    const data = pm.response.json();",
+                  "    const id = Number(pm.collectionVariables.get(\"transportRouteId\"));",
+                  "    pm.expect(data.id).to.eql(id);",
+                  "    pm.expect(data.isActive).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 - Update Transport Route",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Transport route updated successfully\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Updated fare and service class are correct\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.minFare).to.eql(150);",
+                  "    pm.expect(data.maxFare).to.eql(250);",
+                  "    pm.expect(data.serviceClass).to.eql(\"AC\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"fromDistrictId\": {{gazipurDistrictId}},\r\n  \"toDistrictId\": {{dhakaDistrictId}},\r\n  \"destinationId\": {{ahsanManzilId}},\r\n  \"departurePoint\": \"Gazipur\",\r\n  \"arrivalPoint\": \"Old Dhaka\",\r\n  \"transportType\": 1,\r\n  \"operatorName\": \"QA Test Bus Service - Updated\",\r\n  \"serviceClass\": \"AC\",\r\n  \"distanceKm\": 45,\r\n  \"estimatedDurationMinutes\": 80,\r\n  \"minFare\": 150,\r\n  \"maxFare\": 250,\r\n  \"fareBasis\": 1,\r\n  \"scheduleNotes\": \"Updated sample route for testing.\",\r\n  \"bookingUrl\": null,\r\n  \"sourceUrl\": null,\r\n  \"lastVerifiedAt\": null,\r\n  \"isActive\": true\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/transportroutes/{{transportRouteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "transportroutes",
+                "{{transportRouteId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "05 - Filter Transport Routes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Transport route filtering successful\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Correct filtered routes returned\", function () {",
+                  "    const data = pm.response.json();",
+                  "    const fromId = Number(pm.collectionVariables.get(\"gazipurDistrictId\"));",
+                  "    const routeId = Number(pm.collectionVariables.get(\"transportRouteId\"));",
+                  "",
+                  "    pm.expect(data.items.some(r => r.id === routeId)).to.eql(true);",
+                  "",
+                  "    data.items.forEach(function (route) {",
+                  "        pm.expect(route.fromDistrictId).to.eql(fromId);",
+                  "        pm.expect(route.toDistrictId).to.eql(Number(pm.variables.get(\"dhakaDistrictId\")));",
+                  "        pm.expect(route.transportType).to.eql(1);",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/transportroutes?fromDistrictId={{gazipurDistrictId}}&toDistrictId={{dhakaDistrictId}}&transportType=1&page=1&pageSize=10",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "06 - Tourist Create Transport Forbidden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Tourist cannot create transport routes\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"fromDistrictId\": {{gazipurDistrictId}},\r\n  \"toDistrictId\": {{dhakaDistrictId}},\r\n  \"destinationId\": {{ahsanManzilId}},\r\n  \"transportType\": 1,\r\n  \"operatorName\": \"Unauthorized Route Test\",\r\n  \"minFare\": 100,\r\n  \"maxFare\": 200,\r\n  \"fareBasis\": 1,\r\n  \"isActive\": true\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/transportroutes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "transportroutes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "07 - Invalid Transport Fare",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Invalid fare range rejected\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"fromDistrictId\": {{gazipurDistrictId}},\r\n  \"toDistrictId\": {{dhakaDistrictId}},\r\n  \"destinationId\": {{ahsanManzilId}},\r\n  \"transportType\": 1,\r\n  \"operatorName\": \"Invalid Fare Test\",\r\n  \"minFare\": 500,\r\n  \"maxFare\": 200,\r\n  \"fareBasis\": 1,\r\n  \"isActive\": true\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/transportroutes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "transportroutes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "08 - Delete Transport Route",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/transportroutes/{{transportRouteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "transportroutes",
+                "{{transportRouteId}}"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Transport route deleted successfully\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 - Verify Deleted Transport Route",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Deleted transport route is no longer available\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/transportroutes/{{transportRouteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "transportroutes",
+                "{{transportRouteId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "10 - Budget Management",
+      "item": [
+        {
+          "name": "01 - Create Budget Item",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Budget item created successfully\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.test(\"Estimated total is correct\", function () {",
+                  "        pm.expect(data.estimatedTotal).to.eql(300);",
+                  "    });",
+                  "",
+                  "    if (Number.isInteger(data.id)) {",
+                  "        pm.collectionVariables.set(\"budgetItemId\", data.id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"itineraryActivityId\": {{activityId}},\r\n  \"category\": 4,\r\n  \"title\": \"Museum Entry Tickets\",\r\n  \"quantity\": 3,\r\n  \"estimatedUnitCost\": 100,\r\n  \"actualTotalCost\": null,\r\n  \"notes\": \"Sample estimated ticket cost for three travelers.\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tourplans/{{tourPlanId}}/budget",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tourplans",
+                "{{tourPlanId}}",
+                "budget"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "02 - Create Transportation Budget",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Transportation budget created successfully\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.test(\"Budget calculation is correct\", function () {",
+                  "        pm.expect(data.estimatedTotal).to.eql(600);",
+                  "        pm.expect(data.actualTotalCost).to.eql(540);",
+                  "    });",
+                  "",
+                  "    if (Number.isInteger(data.id)) {",
+                  "        pm.collectionVariables.set(\"transportBudgetItemId\", data.id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"itineraryActivityId\": null,\r\n  \"category\": 1,\r\n  \"title\": \"Transportation Expense\",\r\n  \"quantity\": 3,\r\n  \"estimatedUnitCost\": 200,\r\n  \"actualTotalCost\": 540,\r\n  \"notes\": \"Sample transportation expense for three travelers.\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tourplans/{{tourPlanId}}/budget",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tourplans",
+                "{{tourPlanId}}",
+                "budget"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "03 - Get All Budget Items",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Budget items retrieved successfully\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Both budget items exist\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    const museumId = Number(pm.collectionVariables.get(\"budgetItemId\"));",
+                  "    const transportId = Number(pm.collectionVariables.get(\"transportBudgetItemId\"));",
+                  "",
+                  "    pm.expect(data).to.be.an(\"array\");",
+                  "    pm.expect(data.some(b => b.id === museumId)).to.eql(true);",
+                  "    pm.expect(data.some(b => b.id === transportId)).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/tourplans/{{tourPlanId}}/budget",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tourplans",
+                "{{tourPlanId}}",
+                "budget"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "04 - Get Budget Summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/tourplans/{{tourPlanId}}/budget/summary"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Budget summary retrieved successfully\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Budget calculation is correct\", function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.budgetLimit).to.eql(15000);",
+                  "    pm.expect(data.totalEstimatedBudget).to.eql(900);",
+                  "    pm.expect(data.totalRecordedActualCost).to.eql(540);",
+                  "    pm.expect(data.remainingEstimatedBudget).to.eql(14100);",
+                  "    pm.expect(data.totalItems).to.eql(2);",
+                  "    pm.expect(data.recordedExpenseCount).to.eql(1);",
+                  "    pm.expect(data.unrecordedExpenseCount).to.eql(1);",
+                  "    pm.expect(data.isOverBudget).to.eql(false);",
+                  "    pm.expect(data.currency).to.eql(\"BDT\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 - Update Budget Item",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Budget item updated successfully\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Updated expense calculation is correct\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.quantity).to.eql(3);",
+                  "    pm.expect(data.estimatedUnitCost).to.eql(120);",
+                  "    pm.expect(data.estimatedTotal).to.eql(360);",
+                  "    pm.expect(data.actualTotalCost).to.eql(330);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"itineraryActivityId\": {{activityId}},\r\n  \"category\": 4,\r\n  \"title\": \"Museum Entry Tickets - Updated\",\r\n  \"quantity\": 3,\r\n  \"estimatedUnitCost\": 120,\r\n  \"actualTotalCost\": 330,\r\n  \"notes\": \"Updated estimated and actual ticket expenses.\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/budget/{{budgetItemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "budget",
+                "{{budgetItemId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "06 - Get Updated Budget Summary",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Updated budget summary retrieved\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Updated budget totals are correct\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.totalEstimatedBudget).to.eql(960);",
+                  "    pm.expect(data.totalRecordedActualCost).to.eql(870);",
+                  "    pm.expect(data.remainingEstimatedBudget).to.eql(14040);",
+                  "    pm.expect(data.totalItems).to.eql(2);",
+                  "    pm.expect(data.recordedExpenseCount).to.eql(2);",
+                  "    pm.expect(data.unrecordedExpenseCount).to.eql(0);",
+                  "    pm.expect(data.isOverBudget).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/tourplans/{{tourPlanId}}/budget/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tourplans",
+                "{{tourPlanId}}",
+                "budget",
+                "summary"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "07 - Create Over-Budget Test Item",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Temporary budget item created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    if (Number.isInteger(data.id)) {",
+                  "        pm.collectionVariables.set(\"deleteBudgetItemId\", data.id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"itineraryActivityId\": null,\r\n  \"category\": 9,\r\n  \"title\": \"Temporary Over-Budget Test\",\r\n  \"quantity\": 1,\r\n  \"estimatedUnitCost\": 15000,\r\n  \"actualTotalCost\": null,\r\n  \"notes\": \"Temporary expense for over-budget and delete testing.\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tourplans/{{tourPlanId}}/budget",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tourplans",
+                "{{tourPlanId}}",
+                "budget"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "08 - Verify Over-Budget Status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Budget summary retrieved successfully\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Over-budget condition detected correctly\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.budgetLimit).to.eql(15000);",
+                  "    pm.expect(data.totalEstimatedBudget).to.eql(15960);",
+                  "    pm.expect(data.remainingEstimatedBudget).to.eql(-960);",
+                  "    pm.expect(data.isOverBudget).to.eql(true);",
+                  "    pm.expect(data.totalItems).to.eql(3);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/tourplans/{{tourPlanId}}/budget/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tourplans",
+                "{{tourPlanId}}",
+                "budget",
+                "summary"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "09 - Delete Temporary Budget Item",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Temporary budget item deleted successfully\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const temporaryId = Number(pm.collectionVariables.get(\"deleteBudgetItemId\"));",
+                  "const museumId = Number(pm.collectionVariables.get(\"budgetItemId\"));",
+                  "const transportId = Number(pm.collectionVariables.get(\"transportBudgetItemId\"));",
+                  "",
+                  "if (!temporaryId || !museumId || !transportId ||",
+                  "    temporaryId === museumId || temporaryId === transportId) {",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/budget/{{deleteBudgetItemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "budget",
+                "{{deleteBudgetItemId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "10 - Verify Budget After Delete",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Budget summary retrieved successfully\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Budget recalculated after deletion\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.totalItems).to.eql(2);",
+                  "    pm.expect(data.totalEstimatedBudget).to.eql(960);",
+                  "    pm.expect(data.totalRecordedActualCost).to.eql(870);",
+                  "    pm.expect(data.remainingEstimatedBudget).to.eql(14040);",
+                  "    pm.expect(data.isOverBudget).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/tourplans/{{tourPlanId}}/budget/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tourplans",
+                "{{tourPlanId}}",
+                "budget",
+                "summary"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "11 - Invalid Budget Input",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Invalid budget input rejected\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"itineraryActivityId\": null,\r\n  \"category\": 3,\r\n  \"title\": \"Invalid Budget Test\",\r\n  \"quantity\": 0,\r\n  \"estimatedUnitCost\": 200,\r\n  \"actualTotalCost\": null,\r\n  \"notes\": \"Testing invalid quantity validation.\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tourplans/{{tourPlanId}}/budget",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tourplans",
+                "{{tourPlanId}}",
+                "budget"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "11 - Ownership & Security Tests",
+      "item": [
+        {
+          "name": "01 - Register Second Tourist",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Second tourist registered successfully\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const email = pm.variables.get(\"secondTouristEmail\");",
+                  "const password = pm.variables.get(\"secondTouristPassword\");",
+                  "if (!email || !password) { pm.execution.skipRequest(); throw new Error(\"Set local second-tourist email/password variables first.\"); }",
+                  "pm.variables.set(\"qaSecondEmailJson\", JSON.stringify(String(email)));",
+                  "pm.variables.set(\"qaSecondPasswordJson\", JSON.stringify(String(password)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"fullName\": \"Ownership Test Tourist\",\r\n  \"email\": {{qaSecondEmailJson}},\r\n  \"phoneNumber\": \"01700000002\",\r\n  \"password\": {{qaSecondPasswordJson}},\r\n  \"confirmPassword\": {{qaSecondPasswordJson}}\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "02 - Login Second Tourist",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const email = pm.variables.get(\"secondTouristEmail\");",
+                  "const password = pm.variables.get(\"secondTouristPassword\");",
+                  "if (!email || !password) { pm.execution.skipRequest(); throw new Error(\"Set local second-tourist email/password variables first.\"); }",
+                  "pm.variables.set(\"qaSecondEmailJson\", JSON.stringify(String(email)));",
+                  "pm.variables.set(\"qaSecondPasswordJson\", JSON.stringify(String(password)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Second tourist login successful\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Second tourist token received\", function () {",
+                  "        pm.expect(data.token).to.be.a(\"string\");",
+                  "        pm.expect(data.token.length).to.be.greaterThan(0);",
+                  "    });",
+                  "    if (typeof data.token === \"string\" && data.token.length > 0) {",
+                  "        pm.environment.set(\"secondTouristToken\", data.token);",
+                  "    } else { pm.environment.unset(\"secondTouristToken\"); }",
+                  "} else { pm.environment.unset(\"secondTouristToken\"); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": {{qaSecondEmailJson}},\r\n  \"password\": {{qaSecondPasswordJson}}\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "03 - Verify Second Tourist Identity",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Second tourist authenticated successfully\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Correct second tourist identity\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.email).to.eql(",
+                  "        pm.environment.get(\"secondTouristEmail\")",
+                  "    );",
+                  "",
+                  "    pm.expect(data.roles).to.include(\"Tourist\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{secondTouristToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "04 - Access Another Tourist's Tour Plan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Another tourist cannot access this tour plan\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{secondTouristToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/tourplans/{{tourPlanId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tourplans",
+                "{{tourPlanId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "05 - Access Another Tourist's Itinerary",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Another tourist cannot access itinerary\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{secondTouristToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/tourplans/{{tourPlanId}}/activities",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tourplans",
+                "{{tourPlanId}}",
+                "activities"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "06 - Access Another Tourist's Budget",
+          "response": [],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{secondTouristToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/tourplans/{{tourPlanId}}/budget/summary"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Another tourist cannot access budget summary\", function () {",
+                  "    pm.response.to.have.status(404);",
                   "});"
                 ]
               }
@@ -3674,93 +6107,135 @@
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://localhost:5004",
-      "type": "string"
+      "value": "http://localhost:5004"
     },
     {
       "key": "token",
-      "value": "",
-      "type": "string"
+      "value": ""
     },
     {
       "key": "adminEmail",
-      "value": "",
-      "type": "string"
+      "value": ""
     },
     {
       "key": "adminPassword",
-      "value": "",
-      "type": "string"
+      "value": ""
     },
     {
       "key": "adminToken",
-      "value": "",
-      "type": "string"
+      "value": ""
     },
     {
       "key": "divisionId",
-      "value": "",
-      "type": "string"
+      "value": ""
     },
     {
       "key": "dhakaDivisionId",
-      "value": "",
-      "type": "string"
+      "value": ""
     },
     {
       "key": "districtId",
-      "value": "",
-      "type": "string"
+      "value": ""
     },
     {
       "key": "dhakaDistrictId",
-      "value": "",
-      "type": "string"
+      "value": ""
     },
     {
       "key": "categoryId",
-      "value": "",
-      "type": "string"
+      "value": ""
     },
     {
       "key": "historicalCategoryId",
-      "value": "",
-      "type": "string"
+      "value": ""
     },
     {
       "key": "destinationId",
-      "value": "",
-      "type": "string"
+      "value": ""
     },
     {
       "key": "ahsanManzilId",
-      "value": "",
-      "type": "string"
+      "value": ""
     },
     {
       "key": "ahsanCoverMediaId",
-      "value": "",
-      "type": "string"
+      "value": ""
     },
     {
       "key": "qaMediaId",
-      "value": "",
-      "type": "string"
+      "value": ""
     },
     {
       "key": "touristEmail",
-      "value": "",
-      "type": "string"
+      "value": ""
     },
     {
       "key": "touristPassword",
-      "value": "",
-      "type": "string"
+      "value": ""
     },
     {
       "key": "wrongPassword",
-      "value": "Wrong-Password-For-Test!",
-      "type": "string"
+      "value": "QA_DefinitelyWrong_38!"
+    },
+    {
+      "key": "tourPlanId",
+      "value": ""
+    },
+    {
+      "key": "deleteTourPlanId",
+      "value": ""
+    },
+    {
+      "key": "activityId",
+      "value": ""
+    },
+    {
+      "key": "deleteActivityId",
+      "value": ""
+    },
+    {
+      "key": "gazipurDistrictId",
+      "value": ""
+    },
+    {
+      "key": "transportRouteId",
+      "value": ""
+    },
+    {
+      "key": "budgetItemId",
+      "value": ""
+    },
+    {
+      "key": "transportBudgetItemId",
+      "value": ""
+    },
+    {
+      "key": "deleteBudgetItemId",
+      "value": ""
+    },
+    {
+      "key": "secondTouristEmail",
+      "value": ""
+    },
+    {
+      "key": "secondTouristPassword",
+      "value": ""
+    },
+    {
+      "key": "tourStartDate",
+      "value": ""
+    },
+    {
+      "key": "tourEndDate",
+      "value": ""
+    },
+    {
+      "key": "temporaryTourEndDate",
+      "value": ""
+    },
+    {
+      "key": "secondTouristToken",
+      "value": ""
     }
   ]
 }
